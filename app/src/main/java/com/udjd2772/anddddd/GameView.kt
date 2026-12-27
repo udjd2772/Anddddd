@@ -295,7 +295,7 @@ class GameView(context:Context):View(context) {
             c.drawOval(bx-31f,by-2f,bx+31f,by+12f,p);p.style=Paint.Style.FILL
         }
         texts.forEach{val px=sx(it.x,it.y);val py=sy(it.x,it.y)-35f;p.color=it.color;p.textSize=17f;p.typeface=Typeface.DEFAULT_BOLD;p.setShadowLayer(4f,1f,2f,Color.BLACK);c.drawText(it.text,px,py,p);p.clearShadowLayer()}
-        particles.forEach{p.color=it.color;c.drawCircle(sx(it.x,it.y),sy(it.x,it.y)-20f,2f+it.life*2f,p)}
+        particles.forEach{CombatEffectRenderer.drawParticle(c,p,sx(it.x,it.y),sy(it.x,it.y)-20f,it.vx,it.vy,it.life,it.color)}
     }
 
     private fun drawSprite(c:Canvas,bx:Float,by:Float,name:String,boss:Boolean,hurt:Float,swing:Float,hero:Boolean,angle:Float,walking:Boolean):Boolean {
