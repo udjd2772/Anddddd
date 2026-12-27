@@ -60,7 +60,9 @@ def inspect_png(relative_path, expected_size, require_alpha=False):
     print(f"OK {relative_path}: {width}x{height}, PNG color type {color_type}, alpha={alpha_present}")
 
 def main():
-    inspect_png("app/src/main/assets/character_sprites.png", (128, 480))
+    legacy = ROOT / "app/src/main/assets/character_sprites.png"
+    if legacy.exists():
+        raise ValueError("obsolete shared atlas must not be restored; foe/boss vector fallback is intentional")
     inspect_png("app/src/main/assets/hero_sprites.png", (128, 160), require_alpha=True)
 
 if __name__ == "__main__":

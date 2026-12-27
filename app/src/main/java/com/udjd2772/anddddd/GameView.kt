@@ -14,15 +14,7 @@ private data class Particle(var x:Float,var y:Float,var vx:Float,var vy:Float,va
 
 class GameView(context:Context):View(context) {
     private val p=Paint(Paint.ANTI_ALIAS_FLAG)
-    // The shared fallback atlas is 4 columns × 12 rows (hero/foe/boss).
-    // A dedicated 4×4 hero atlas takes priority when its validated asset exists.
-    private val spriteSheet:Bitmap? = try {
-        context.assets.open("character_sprites.png").use { BitmapFactory.decodeStream(it) }
-            ?.let { bitmap ->
-                if (bitmap.width == 128 && bitmap.height == 480) bitmap
-                else { bitmap.recycle(); null }
-            }
-    } catch (_:Exception) { null }
+    // Dedicated 4×4 atlas for the hero. Foes and bosses use the vector fallback.
     private val heroSpriteSheet:Bitmap? = try {
         context.assets.open("hero_sprites.png").use { BitmapFactory.decodeStream(it) }
             ?.let { bitmap ->
@@ -389,13 +381,12 @@ class GameView(context:Context):View(context) {
     }
 
     private fun drawSprite(c:Canvas,bx:Float,by:Float,name:String,boss:Boolean,hurt:Float,swing:Float,hero:Boolean,angle:Float,walking:Boolean):Boolean {
-        val dedicatedHeroSheet=if(hero)heroSpriteSheet else null
-        val sheet=dedicatedHeroSheet ?: spriteSheet ?: return false
+        if(!hero)return false
+        val sheet=heroSpriteSheet ?: return false
         val dx=cos(angle);val dy=sin(angle)
         val direction=if(abs(dx)>abs(dy)){if(dx<0)1 else 2}else{if(dy>0)0 else 3}
-        val variant=if(hero)0 else if(boss)2 else 1
-        val swingLife=if(hero)attack else swing
-        val swingDuration=if(hero)0.34f else 0.48f
+        val swingLife=attack
+        val swingDuration=0.34f
         val swingProgress=(swingLife/swingDuration).coerceIn(0f,1f)
         // Use both attack cells in sequence instead of freezing on the final pose.
         val frame=when {
@@ -403,9 +394,7 @@ class GameView(context:Context):View(context) {
             walking -> if((clock*7f).toInt()%2==0)1 else 2
             else -> 0
         }
-        val source=if(dedicatedHeroSheet!=null)
-            Rect(frame*32,direction*40,(frame+1)*32,(direction+1)*40)
-        else Rect(frame*32,(variant*4+direction)*40,(frame+1)*32,(variant*4+direction+1)*40)
+        val source=Rect(frame*32,direction*40,(frame+1)*32,(direction+1)*40)
         val previousPaint=Paint(p)
         val bob=if(walking)sin(clock*10f)*1.5f else sin(clock*2.0+bx*.01).toFloat()*.45f
         val half=if(boss)33f else 28f
