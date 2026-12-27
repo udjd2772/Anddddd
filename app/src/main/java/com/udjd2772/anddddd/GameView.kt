@@ -316,11 +316,12 @@ class GameView(context:Context):View(context) {
         val swingProgress=(swingLife/swingDuration).coerceIn(0f,1f)
         // Use both attack cells in sequence instead of freezing on the final pose.
         val frame=when {
-            swingLife>0f -> if(swingProgress>0.5f)2 else 3
+            swingLife>0f -> if(swingProgress>0.5f)3 else 2
             walking -> if((clock*7f).toInt()%2==0)1 else 2
             else -> 0
         }
         val source=Rect(frame*32,(variant*4+direction)*40,(frame+1)*32,(variant*4+direction+1)*40)
+        val previousPaint=Paint(p)
         val bob=if(walking)sin(clock*10f)*1.5f else sin(clock*2.0+bx*.01).toFloat()*.45f
         val half=if(boss)33f else 28f
         p.isFilterBitmap=false;p.alpha=255;p.color=Color.WHITE
@@ -347,6 +348,7 @@ class GameView(context:Context):View(context) {
         }
         if(hurt>0f){p.color=0x44FFFFFF;c.drawOval(bx-half*.75f,by-65f,bx+half*.75f,by+3f,p)}
         if(!hero&&boss){p.color=0xFFFFD68A.toInt();p.textSize=11f;p.textAlign=Paint.Align.CENTER;c.drawText(name,bx,by-78f,p);p.textAlign=Paint.Align.LEFT}
+        p.set(previousPaint)
         return true
     }
 
