@@ -98,8 +98,6 @@ class GameView(context:Context):View(context) {
     private var facing=0f
     private var walk=0f
     private var attack=0f
-    private var attackWait=0f
-    private var skillWait=0f
     private var hit=0f
     private var turnNo=1
     private var playerTurn=true
@@ -246,7 +244,7 @@ class GameView(context:Context):View(context) {
     }
 
     private fun update(dt:Float) {
-        attack=max(0f,attack-dt);attackWait=max(0f,attackWait-dt);skillWait=max(0f,skillWait-dt)
+        attack=max(0f,attack-dt)
         hit=max(0f,hit-dt);noticeLife=max(0f,noticeLife-dt)
         foes.forEach {
             it.hurt=max(0f,it.hurt-dt);it.swing=max(0f,it.swing-dt)
@@ -498,7 +496,7 @@ class GameView(context:Context):View(context) {
         p.color=0xFFE4C58C.toInt();p.textSize=22f;p.typeface=Typeface.DEFAULT_BOLD;c.drawText(when(menu){"cheat"->"비전 설정";"bag"->"행낭";else->"강호 수첩"},58f,315f,p)
         p.color=0xFFE7E3D9.toInt();p.textSize=16f;p.typeface=Typeface.DEFAULT
         when(menu) {
-            "cheat"->{menuItem(c,385f,"무적",cheatGod);menuItem(c,450f,"체력·내공 무한",cheatResource);menuItem(c,515f,"무공 대기시간 제거",cheatSkill);menuItem(c,580f,"스토리 임무 즉시 해금",cheatStory)}
+            "cheat"->{menuItem(c,385f,"무적",cheatGod);menuItem(c,450f,"체력·내공 무한",cheatResource);menuItem(c,515f,"무공 내공 소모 없음",cheatSkill);menuItem(c,580f,"스토리 임무 즉시 해금",cheatStory)}
             "bag"->{c.drawText("회복단 × "+potions,58f,390f,p);c.drawText("은전 "+gold,58f,445f,p);c.drawText("내공 "+mp+" / "+maxMp(),58f,500f,p)}
             else->{wrap(c,chapter().objective,58f,390f,420f,24f);c.drawText("진행 상황 "+kills+" / 3",58f,465f,p);c.drawText("이야기 장수 "+(chapterNo+1)+" / "+chapters.size,58f,520f,p)}
         }
