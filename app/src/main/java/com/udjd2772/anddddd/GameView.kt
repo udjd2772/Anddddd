@@ -509,8 +509,12 @@ class GameView(context:Context):View(context) {
                 val stepX=if(dx>0f)1f else -1f
                 val stepY=if(dy>0f)1f else -1f
                 val primaryX=abs(dx)>=abs(dy)
-                val candidates=if(primaryX)listOf(foe.x+stepX to foe.y,foe.x to foe.y+stepY)
-                    else listOf(foe.x to foe.y+stepY,foe.x+stepX to foe.y)
+                val candidates=if(primaryX)listOfNotNull(
+                    if(abs(dx)>0.5f)foe.x+stepX to foe.y else null,
+                    if(abs(dy)>0.5f)foe.x to foe.y+stepY else null)
+                    else listOfNotNull(
+                    if(abs(dy)>0.5f)foe.x to foe.y+stepY else null,
+                    if(abs(dx)>0.5f)foe.x+stepX to foe.y else null)
                 val destination=candidates.firstOrNull { (nx,ny)->
                     nx in 1f..17f&&ny in 1f..17f&&!isOccupied(nx,ny,foe)
                 }
@@ -563,8 +567,12 @@ class GameView(context:Context):View(context) {
         val stepX=if(dx>0f)1f else -1f
         val stepY=if(dy>0f)1f else -1f
         val primaryX=abs(dx)>=abs(dy)
-        val candidates=if(primaryX)listOf(x+stepX to y,x to y+stepY)
-            else listOf(x to y+stepY,x+stepX to y)
+        val candidates=if(primaryX)listOfNotNull(
+            if(abs(dx)>0.5f)x+stepX to y else null,
+            if(abs(dy)>0.5f)x to y+stepY else null)
+            else listOfNotNull(
+            if(abs(dy)>0.5f)x to y+stepY else null,
+            if(abs(dx)>0.5f)x+stepX to y else null)
         val destination=candidates.firstOrNull { (nx,ny)->
             nx in 1f..17f&&ny in 1f..17f&&!isOccupied(nx,ny)
         }
