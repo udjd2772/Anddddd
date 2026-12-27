@@ -8,7 +8,7 @@ import kotlin.math.*
 
 private data class StoryLine(val who:String,val text:String)
 private data class Chapter(val title:String,val region:String,val intro:List<StoryLine>,val objective:String,val foe:String,val boss:String,val ending:List<StoryLine>)
-private data class Foe(val name:String,var x:Float,var y:Float,var hp:Int,val maxHp:Int,val damage:Int,val boss:Boolean,var cooldown:Float=0f,var hurt:Float=0f,var swing:Float=0f,var alive:Boolean=true,var facing:Float=0f,var walking:Boolean=false,var telegraph:Boolean=false)
+private data class Foe(val name:String,var x:Float,var y:Float,var hp:Int,val maxHp:Int,val damage:Int,val boss:Boolean,var cooldown:Float=0f,var hurt:Float=0f,var swing:Float=0f,var alive:Boolean=true,var facing:Float=0f,var walking:Boolean=false,var telegraph:Boolean=false,val role:String="melee",var guarding:Boolean=false)
 private data class FloatText(var x:Float,var y:Float,val text:String,var life:Float,val color:Int)
 private data class Particle(var x:Float,var y:Float,var vx:Float,var vy:Float,var life:Float,val color:Int)
 
@@ -117,8 +117,7 @@ class GameView(context:Context):View(context) {
         if(finished) { lines=chapters.last().ending;lineNo=lines.lastIndex;dialog=true }
     }
 
-    fun persist() {
-        save.edit().putInt("chapter",chapterNo).putInt("level",level).putInt("exp",exp).putInt("gold",gold)
+    fun persist() {        save.edit().putInt("chapter",chapterNo).putInt("level",level).putInt("exp",exp).putInt("gold",gold)
             .putInt("hp",hp).putInt("mp",mp).putInt("potions",potions)
             .putBoolean("cheat_god",cheatGod).putBoolean("cheat_resource",cheatResource)
             .putBoolean("cheat_skill",cheatSkill).putBoolean("cheat_story",cheatStory)
@@ -134,9 +133,9 @@ class GameView(context:Context):View(context) {
     private fun spawnWave() {
         foes.clear();selectedFoe=null;kills=0;turnNo=1;playerTurn=true;battleLog="전투 시작 · 행동을 선택하라"
         val c=chapter()
-        foes.add(Foe(c.foe,4.4f+(chapterNo%3),5.5f,45+level*7,45+level*7,8+level,false))
-        foes.add(Foe(c.foe,11.5f,5.1f+(chapterNo%2),48+level*7,48+level*7,9+level,false))
-        foes.add(Foe(c.boss,8f,2.7f,115+level*14,115+level*14,15+level*2,true))
+        foes.add(Foe(c.foe,4.4f+(chapterNo%3),5.5f,45+level*7,45+level*7,8+level,false,role="ranged"))
+        foes.add(Foe(c.foe,11.5f,5.1f+(chapterNo%2),48+level*7,48+level*7,9+level,false,role="guard"))
+        foes.add(Foe(c.boss,8f,2.7f,115+level*14,115+level*14,15+level*2,true,role="boss"))
         questStarted=true;persist()
     }
 
@@ -237,8 +236,7 @@ class GameView(context:Context):View(context) {
         if(chapterNo==4){for(i in 0..7){val a=(i*2+1).toFloat();val b=(i*4%13).toFloat();val px=sx(a,b);val py=sy(a,b);p.color=0x88F36A28.toInt();c.drawOval(px-18f,py-4f,px+18f,py+5f,p);p.color=0x99FFB44C.toInt();c.drawOval(px-7f,py-4f,px+7f,py+5f,p);rock(c,px,py-6f,0xFF544552.toInt())}}
         for(i in 0..6){val a=(i*3%15+1).toFloat();val b=(i*5%15+1).toFloat();val px=sx(a,b);val py=sy(a,b)
             when(chapterNo){0->if(i%2==0)crate(c,px,py)else shrub(c,px,py);1->pine(c,px,py,0.52f);2->rubble(c,px,py);3->rock(c,px,py,0xFFB5C5CF.toInt());4->rock(c,px,py,0xFF6E586B.toInt());else->shrub(c,px,py)}
-        }
-        if(chapterNo==0){lantern(c,sx(4f,5f),sy(4f,5f));lantern(c,sx(12f,5f),sy(12f,5f))}
+        }        if(chapterNo==0){lantern(c,sx(4f,5f),sy(4f,5f));lantern(c,sx(12f,5f),sy(12f,5f))}
     }
     private fun building(c:Canvas,x:Float,y:Float,w:Float,h:Float,color:Int) {
         p.color=0x99000000.toInt();c.drawOval(x-8f,y+h-7f,x+w+20f,y+h+14f,p)
@@ -357,8 +355,7 @@ class GameView(context:Context):View(context) {
         p.color=0xFF26252A.toInt();c.drawOval(-8f,-50f,8f,-39f,p);c.drawOval(-9f,-43f,-5f,-31f,p)
         p.color=0xFFBFA16B.toInt();c.drawRect(-8f,-39f,8f,-36f,p)
         p.color=0xFF322A28.toInt();c.drawCircle(-3f,-39f,1f,p);c.drawCircle(3f,-39f,1f,p)
-        if(hero||swing>0f){c.save();c.rotate(if(swing>0f)(1f-swing/.34f)*50f else 15f,12f,-16f);p.color=0xFFC7D5DB.toInt();p.strokeWidth=3f;c.drawLine(15f,-12f,29f,-37f,p);p.color=0xFFFFE7A5.toInt();p.strokeWidth=1.4f;c.drawLine(16f,-13f,30f,-38f,p);p.color=0xFFAD864B.toInt();p.strokeWidth=4f;c.drawLine(11f,-13f,19f,-8f,p);c.restore()}
-        if(hurt>0){p.color=0x77FFFFFF;c.drawCircle(0f,-24f,26f,p)}
+        if(hero||swing>0f){c.save();c.rotate(if(swing>0f)(1f-swing/.34f)*50f else 15f,12f,-16f);p.color=0xFFC7D5DB.toInt();p.strokeWidth=3f;c.drawLine(15f,-12f,29f,-37f,p);p.color=0xFFFFE7A5.toInt();p.strokeWidth=1.4f;c.drawLine(16f,-13f,30f,-38f,p);p.color=0xFFAD864B.toInt();p.strokeWidth=4f;c.drawLine(11f,-13f,19f,-8f,p);c.restore()}        if(hurt>0){p.color=0x77FFFFFF;c.drawCircle(0f,-24f,26f,p)}
         if(!hero){p.color=0xFF221D21.toInt();c.drawRoundRect(-19f,-61f,19f,-55f,3f,3f,p);p.color=0xFFE1B35F.toInt();c.drawRoundRect(-18f,-60f,-18f+36f*(if(boss)1f else .72f),-56f,2f,2f,p)
             if(boss)polygon(c,floatArrayOf(-8f,-53f,-15f,-66f,-4f,-60f,0f,-70f,5f,-60f,15f,-66f,8f,-52f),0xFFC39A56.toInt())}
         c.restore()
@@ -435,7 +432,9 @@ class GameView(context:Context):View(context) {
         if(skill&&!cheatSkill&&!cheatResource)mp-=18
         selectedFoe=target
         facing=atan2(target.y-y,target.x-x);attack=.34f
-        val damage=(if(skill)44 else 23)+level*4
+        val rawDamage=(if(skill)44 else 23)+level*4
+        val damage=if(target.guarding)max(1,rawDamage/2)else rawDamage
+        target.guarding=false
         target.hp-=damage;target.hurt=.45f
         addText(target.x,target.y-.5f,"-$damage",if(skill)0xFFFFC36A.toInt() else Color.WHITE)
         burst(target.x,target.y,if(skill)0xFFFF9D42.toInt() else 0xFFC9D9E8.toInt())
@@ -465,8 +464,13 @@ class GameView(context:Context):View(context) {
                 foe.facing=atan2(y-foe.y,x-foe.x)
                 notify(foe.name+" · 강력한 기술을 준비한다!")
                 battleLog="보스 예고 · 다음 적 턴에 필살기"
-            } else if(distance<=attackRange) {
-                val baseDamage=if(bossTechnique)foe.damage*2 else foe.damage
+            } else if(foe.role=="guard"&&turnNo%2==0) {
+                foe.guarding=true
+                foe.facing=atan2(y-foe.y,x-foe.x)
+                battleLog=foe.name+" · 방어 태세"
+                approaches++
+            } else if((foe.role=="ranged"&&distance<=4.2f)||(foe.role!="ranged"&&distance<=attackRange)) {
+                val baseDamage=if(bossTechnique)foe.damage*2 else if(foe.role=="ranged")max(1,foe.damage*3/4)else foe.damage
                 val damage=if(defending)max(1,baseDamage/3)else baseDamage
                 if(!cheatGod){hp=(hp-damage).coerceAtLeast(0);addText(x,y-.4f,"-$damage",0xFFFF7970.toInt())}
                 foe.facing=atan2(y-foe.y,x-foe.x);foe.swing=.48f;attackers++
@@ -477,8 +481,7 @@ class GameView(context:Context):View(context) {
                 else foe.y+=(if(dy>0f)1f else -1f)
                 foe.x=foe.x.coerceIn(1f,17f);foe.y=foe.y.coerceIn(1f,17f)
                 foe.facing=atan2(y-foe.y,x-foe.x);foe.walking=true;foe.cooldown=.32f;approaches++
-            }
-        }
+            }        }
         if(hp<=0&&!cheatGod){hp=max(1,maxHp()/2);x=8f;y=9f;notify("기력을 잃고 후퇴했다. 절반의 기력으로 복귀한다.")}
         turnNo++
         playerTurn=true
