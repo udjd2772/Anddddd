@@ -143,12 +143,52 @@ class GameView(context:Context):View(context) {
         return foes.any { it.alive&&it!==ignore&&abs(it.x-tx)<0.01f&&abs(it.y-ty)<0.01f }
     }
 
+    // Keep the rendered route and movement collision rules driven by one topology.
+    private fun isWalkableTile(tx:Int,ty:Int):Boolean = when(chapterNo) {
+        0 -> abs(tx-ty)<=1 || (tx in 7..10&&ty in 5..12)
+        1 -> abs(tx-ty-1)<=1 || (tx in 6..10&&ty in 6..10)
+        2 -> tx in 4..13&&ty in 4..13&&(tx+ty)%4!=0
+        3 -> abs(tx-ty)<=1 || (tx in 7..10&&ty in 2..15)
+        4 -> tx in 5..12&&ty in 4..13&&(tx+ty)%3!=0
+        else -> abs(tx-ty)<=2 || (tx in 6..11&&ty in 6..12)
+    }
+
+    private fun isWalkable(tx:Float,ty:Float):Boolean {
+        val ix=tx.roundToInt();val iy=ty.roundToInt()
+        return ix in 1..17&&iy in 1..17&&abs(tx-ix)<0.01f&&abs(ty-iy)<0.01f&&isWalkableTile(ix,iy)
+    }
+
+    private fun nearestOpenTile(preferredX:Float,preferredY:Float,allowPlayerTile:Boolean=false):Pair<Float,Float>? {
+        return (1..17).asSequence().flatMap { tx -> (1..17).asSequence().map { ty -> tx to ty } }
+            .filter { (tx,ty) ->
+                isWalkableTile(tx,ty) &&
+                    ((allowPlayerTile&&abs(tx-x)<0.01f&&abs(ty-y)<0.01f)||!isOccupied(tx.toFloat(),ty.toFloat()))
+            }
+            .minByOrNull { (tx,ty) -> (tx-preferredX).pow(2)+(ty-preferredY).pow(2) }
+            ?.let { it.first.toFloat() to it.second.toFloat() }
+    }
+
     private fun spawnWave() {
         foes.clear();selectedFoe=null;kills=0;turnNo=1;playerTurn=true;battleLog="전투 시작 · 행동을 선택하라"
+        if(!isWalkable(x,y)) {
+            val playerTile=nearestOpenTile(x,y,true)
+            if(playerTile!=null){x=playerTile.first;y=playerTile.second}
+        }
         val c=chapter()
-        foes.add(Foe(c.foe,4.4f+(chapterNo%3),5.5f,45+level*7,45+level*7,8+level,false,role="ranged"))
-        foes.add(Foe(c.foe,11.5f,5.1f+(chapterNo%2),48+level*7,48+level*7,9+level,false,role="guard"))
-        foes.add(Foe(c.boss,8f,2.7f,115+level*14,115+level*14,15+level*2,true,role="boss"))
+        val spawns=listOf(
+            Triple(c.foe,4.4f+(chapterNo%3),5.5f),
+            Triple(c.foe,11.5f,5.1f+(chapterNo%2)),
+            Triple(c.boss,8f,2.7f)
+        )
+        spawns.forEachIndexed { index,spawn ->
+            val tile=nearestOpenTile(spawn.second,spawn.third)
+            if(tile!=null) {
+                val boss=index==2
+                val baseHp=if(boss)115+level*14 else if(index==0)45+level*7 else 48+level*7
+                val damage=if(boss)15+level*2 else if(index==0)8+level else 9+level
+                foes.add(Foe(spawn.first,tile.first,tile.second,baseHp,baseHp,damage,boss,role=if(boss)"boss" else if(index==0)"ranged" else "guard"))
+            }
+        }
         questStarted=true;persist()
     }
 
@@ -199,14 +239,7 @@ class GameView(context:Context):View(context) {
     private fun drawMap(c:Canvas) {
         val pal=palettes[chapterNo]
         for(depth in 0..34)for(tx in 0..17){val ty=depth-tx;if(ty !in 0..17)continue
-            val path=when(chapterNo){
-                0->abs(tx-ty)<=1||(tx in 7..10&&ty in 5..12)
-                1->abs(tx-ty-1)<=1||(tx in 6..10&&ty in 6..10)
-                2->tx in 4..13&&ty in 4..13&&(tx+ty)%4!=0
-                3->abs(tx-ty)<=1||(tx in 7..10&&ty in 2..15)
-                4->tx in 5..12&&ty in 4..13&&(tx+ty)%3!=0
-                else->abs(tx-ty)<=2||(tx in 6..11&&ty in 6..12)
-            }
+            val path=isWalkableTile(tx,ty)
             val base=if(path)pal[1] else pal[0]
             val variation=((tx*17+ty*29+chapterNo*7)%9-4)*2
             IsoTileRenderer.drawTile(c,p,sx(tx.toFloat(),ty.toFloat()),sy(tx.toFloat(),ty.toFloat()),shade(base,variation))
@@ -516,7 +549,7 @@ class GameView(context:Context):View(context) {
                     if(abs(dy)>0.5f)foe.x to foe.y+stepY else null,
                     if(abs(dx)>0.5f)foe.x+stepX to foe.y else null)
                 val destination=candidates.firstOrNull { (nx,ny)->
-                    nx in 1f..17f&&ny in 1f..17f&&!isOccupied(nx,ny,foe)
+                    isWalkable(nx,ny)&&!isOccupied(nx,ny,foe)
                 }
                 if(destination!=null){foe.x=destination.first;foe.y=destination.second
                     foe.facing=atan2(y-foe.y,x-foe.x);foe.walking=true;foe.cooldown=.32f}
@@ -548,7 +581,7 @@ class GameView(context:Context):View(context) {
     }
     private fun nextChapter(){
         if(chapterNo>=chapters.lastIndex){finished=true;dialog=false;notify("강호행록 완결");persist();return}
-        chapterNo++;x=8f;y=10f;destX=x;destY=y;cleared=false;questStarted=false;foes.clear();dialog=true;lines=chapter().intro;lineNo=0;persist()
+        chapterNo++;x=8f;y=9f;destX=x;destY=y;cleared=false;questStarted=false;foes.clear();dialog=true;lines=chapter().intro;lineNo=0;persist()
     }
     private fun advance(){if(lineNo<lines.lastIndex){lineNo++;return};if(cleared)nextChapter()else{dialog=false;if(cheatStory){cleared=true;dialog=true;lines=chapter().ending;lineNo=0}else if(!questStarted)spawnWave()}}
     private fun worldTap(px:Float,py:Float){
@@ -574,7 +607,7 @@ class GameView(context:Context):View(context) {
             if(abs(dy)>0.5f)x to y+stepY else null,
             if(abs(dx)>0.5f)x+stepX to y else null)
         val destination=candidates.firstOrNull { (nx,ny)->
-            nx in 1f..17f&&ny in 1f..17f&&!isOccupied(nx,ny)
+            isWalkable(nx,ny)&&!isOccupied(nx,ny)
         }
         if(destination==null){notify("이동할 칸이 막혀 있다.");return}
         x=destination.first;y=destination.second
