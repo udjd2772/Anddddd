@@ -14,7 +14,12 @@ private data class Particle(var x:Float,var y:Float,var vx:Float,var vy:Float,va
 
 class GameView(context:Context):View(context) {
     private val p=Paint(Paint.ANTI_ALIAS_FLAG)
-    private val spriteSheet:Bitmap? = try { context.assets.open("character_sprites.png").use { BitmapFactory.decodeStream(it) } } catch (_:Exception) { null }
+    // The atlas contract is 4 columns × 12 rows of 32×40 cells:
+    // 4 directions for each of hero, regular foe, and boss.
+    private val spriteSheet:Bitmap? = try {
+        context.assets.open("character_sprites.png").use { BitmapFactory.decodeStream(it) }
+            ?.takeIf { it.width == 128 && it.height == 480 }
+    } catch (_:Exception) { null }
     private val save=context.getSharedPreferences("anddddd-rpg-save",Context.MODE_PRIVATE)
     private val chapters=listOf(
         Chapter("제1장 · 청운객잔의 밤","청운 마을",
