@@ -196,8 +196,8 @@ class GameView(context:Context):View(context) {
             }
             val base=if(path)pal[1] else pal[0]
             val variation=((tx*17+ty*29+chapterNo*7)%9-4)*2
-            tile(c,sx(tx.toFloat(),ty.toFloat()),sy(tx.toFloat(),ty.toFloat()),shade(base,variation))
-            if(!path&&(tx*7+ty*11+chapterNo)%13==0)detail(c,sx(tx.toFloat(),ty.toFloat()),sy(tx.toFloat(),ty.toFloat()),pal[2],(tx+ty)%3)
+            IsoTileRenderer.drawTile(c,p,sx(tx.toFloat(),ty.toFloat()),sy(tx.toFloat(),ty.toFloat()),shade(base,variation))
+            if(!path&&(tx*7+ty*11+chapterNo)%13==0)IsoTileRenderer.drawDetail(c,p,sx(tx.toFloat(),ty.toFloat()),sy(tx.toFloat(),ty.toFloat()),pal[2],(tx+ty)%3)
         }
         environment(c)
         val gx=sx(16f,2f);val gy=sy(16f,2f)
@@ -208,25 +208,6 @@ class GameView(context:Context):View(context) {
         for(i in 0..15){val t=clock*(0.25f+(i%4)*0.07f)+i*1.7f;val px=90f+(i*49f)%780f+sin(t)*8f;val py=95f+(i*31f)%330f+cos(t)*5f
             p.color=Color.argb(65,if(chapterNo==4)255 else 220,if(chapterNo==4)120 else 200,140);c.drawCircle(px,py,1.4f+(i%3)*0.4f,p)}
     }
-    private fun tile(c:Canvas,x:Float,y:Float,color:Int) {
-        val path=Path().apply{moveTo(x,y-12f);lineTo(x+25f,y);lineTo(x,y+12f);lineTo(x-25f,y);close()}
-        p.color=color;p.style=Paint.Style.FILL;c.drawPath(path,p)
-        // Layered bevels, chipped edges and small stone seams create a hand-painted 16-bit tile look.
-        val hi=shade(color,17);val lo=shade(color,-24)
-        p.color=hi;val top=Path().apply{moveTo(x,y-12f);lineTo(x+25f,y);lineTo(x,y+2f);lineTo(x-25f,y);close()};c.drawPath(top,p)
-        p.color=lo;val side=Path().apply{moveTo(x-25f,y);lineTo(x,y+2f);lineTo(x,y+12f);close()};c.drawPath(side,p)
-        p.color=0x66352E2B;p.style=Paint.Style.STROKE;p.strokeWidth=1f;c.drawPath(path,p);p.style=Paint.Style.FILL
-        p.color=0x44FFFFFF;c.drawLine(x-20f,y-2f,x-2f,y+6f,p)
-        p.color=0x33201816;c.drawLine(x+7f,y-4f,x+13f,y-1f,p)
-        p.color=0x226F796B;c.drawLine(x-9f,y+2f,x-4f,y+4f,p)
-    }
-    private fun detail(c:Canvas,x:Float,y:Float,color:Int,k:Int) {
-        p.color=Color.argb(110,Color.red(color),Color.green(color),Color.blue(color))
-        if(k==0){c.drawCircle(x-7f,y-2f,2f,p);c.drawCircle(x+4f,y+2f,1.6f,p)}
-        else if(k==1){c.drawLine(x-7f,y+2f,x-2f,y-7f,p);c.drawLine(x+1f,y+4f,x+6f,y-5f,p)}
-        else c.drawOval(x-7f,y-4f,x+6f,y+2f,p)
-    }
-
     private fun environment(c:Canvas) {
         val ax=sx(3f,3f);val ay=sy(3f,3f)
         if(chapterNo==0||chapterNo==5)building(c,ax-65f,ay-43f,140f,75f,if(chapterNo==5)0xFF493748.toInt() else 0xFF6B4933.toInt())
