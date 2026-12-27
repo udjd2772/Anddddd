@@ -138,6 +138,11 @@ class GameView(context:Context):View(context) {
     private fun sx(a:Float,b:Float)=480f+(a-b)*25f
     private fun sy(a:Float,b:Float)=104f+(a+b)*12.6f
 
+    private fun isOccupied(tx:Float,ty:Float,ignore:Foe?=null):Boolean {
+        if(abs(tx-x)<0.01f&&abs(ty-y)<0.01f)return true
+        return foes.any { it.alive&&it!==ignore&&abs(it.x-tx)<0.01f&&abs(it.y-ty)<0.01f }
+    }
+
     private fun spawnWave() {
         foes.clear();selectedFoe=null;kills=0;turnNo=1;playerTurn=true;battleLog="전투 시작 · 행동을 선택하라"
         val c=chapter()
@@ -501,10 +506,17 @@ class GameView(context:Context):View(context) {
                 if(bossTechnique){foe.telegraph=false;notify(foe.name+" · 필살기!");burst(x,y,0xFFFF7043.toInt())}
             } else {
                 // Enemies spend one discrete action closing distance; no frame-driven pursuit.
-                if(abs(dx)>=abs(dy)) foe.x+=(if(dx>0f)1f else -1f)
-                else foe.y+=(if(dy>0f)1f else -1f)
-                foe.x=foe.x.coerceIn(1f,17f);foe.y=foe.y.coerceIn(1f,17f)
-                foe.facing=atan2(y-foe.y,x-foe.x);foe.walking=true;foe.cooldown=.32f;approaches++
+                val stepX=if(dx>0f)1f else -1f
+                val stepY=if(dy>0f)1f else -1f
+                val primaryX=abs(dx)>=abs(dy)
+                val candidates=if(primaryX)listOf(foe.x+stepX to foe.y,foe.x to foe.y+stepY)
+                    else listOf(foe.x to foe.y+stepY,foe.x+stepX to foe.y)
+                val destination=candidates.firstOrNull { (nx,ny)->
+                    nx in 1f..17f&&ny in 1f..17f&&!isOccupied(nx,ny,foe)
+                }
+                if(destination!=null){foe.x=destination.first;foe.y=destination.second
+                    foe.facing=atan2(y-foe.y,x-foe.x);foe.walking=true;foe.cooldown=.32f}
+                approaches++
             }        }
         if(hp<=0&&!cheatGod){hp=max(1,maxHp()/2);x=8f;y=9f;notify("기력을 잃고 후퇴했다. 절반의 기력으로 복귀한다.")}
         turnNo++
@@ -548,8 +560,16 @@ class GameView(context:Context):View(context) {
         val dx=destX-x;val dy=destY-y
         if(abs(dx)+abs(dy)<0.5f){notify("이미 그 위치에 있다.");return}
         facing=atan2(dy,dx)
-        if(abs(dx)>=abs(dy))x+=(if(dx>0f)1f else -1f) else y+=(if(dy>0f)1f else -1f)
-        x=x.coerceIn(1f,17f);y=y.coerceIn(1f,17f)
+        val stepX=if(dx>0f)1f else -1f
+        val stepY=if(dy>0f)1f else -1f
+        val primaryX=abs(dx)>=abs(dy)
+        val candidates=if(primaryX)listOf(x+stepX to y,x to y+stepY)
+            else listOf(x to y+stepY,x+stepX to y)
+        val destination=candidates.firstOrNull { (nx,ny)->
+            nx in 1f..17f&&ny in 1f..17f&&!isOccupied(nx,ny)
+        }
+        if(destination==null){notify("이동할 칸이 막혀 있다.");return}
+        x=destination.first;y=destination.second
         moving=true;walkLife=.32f;walk+=1f;battleLog="이동 · 한 칸 전진"
         finishPlayerTurn()
     }
