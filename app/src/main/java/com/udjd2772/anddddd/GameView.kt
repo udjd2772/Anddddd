@@ -164,8 +164,18 @@ class GameView(context:Context):View(context) {
     }
 
     private fun drawBackground(c:Canvas) {
-        p.shader=LinearGradient(0f,0f,0f,540f,intArrayOf(0xFF171D27.toInt(),0xFF2B343A.toInt(),0xFF171A22.toInt()),null,Shader.TileMode.CLAMP)
+        val sky=when(chapterNo){1->intArrayOf(0xFF17272A.toInt(),0xFF405044.toInt(),0xFF202A27.toInt());3->intArrayOf(0xFF263746.toInt(),0xFF8799A4.toInt(),0xFF35414A.toInt());4->intArrayOf(0xFF241C28.toInt(),0xFF78452F.toInt(),0xFF211B26.toInt());5->intArrayOf(0xFF171B2C.toInt(),0xFF49344D.toInt(),0xFF1C1B29.toInt());else->intArrayOf(0xFF17212D.toInt(),0xFF59605B.toInt(),0xFF252B2B.toInt())}
+        p.shader=LinearGradient(0f,0f,0f,540f,sky,null,Shader.TileMode.CLAMP)
         c.drawRect(0f,0f,960f,540f,p);p.shader=null
+        // Distant layered mountain silhouettes give each chapter a deep, painted horizon.
+        for(layer in 0..2){
+            val path=Path();val base=245f+layer*32f;path.moveTo(0f,base)
+            for(i in 0..12){val xx=i*82f;val yy=base-24f-layer*7f-abs(sin(i*1.73+layer)).toFloat()*(42f-layer*7f);path.lineTo(xx,yy)}
+            path.lineTo(960f,365f);path.lineTo(0f,365f);path.close()
+            p.color=Color.argb(70+layer*28,18+layer*8,27+layer*8,31+layer*9);c.drawPath(path,p)
+        }
+        // Low ground fog and warm lantern-like ambience.
+        for(i in 0..4){p.color=Color.argb(15,205,211,195);c.drawOval(-80f,260f+i*34f,1040f,340f+i*34f,p)}
         p.color=0x332C3947;c.drawOval(75f,35f,890f,480f,p)
     }
     private fun drawMap(c:Canvas) {
@@ -196,8 +206,14 @@ class GameView(context:Context):View(context) {
     private fun tile(c:Canvas,x:Float,y:Float,color:Int) {
         val path=Path().apply{moveTo(x,y-12f);lineTo(x+25f,y);lineTo(x,y+12f);lineTo(x-25f,y);close()}
         p.color=color;p.style=Paint.Style.FILL;c.drawPath(path,p)
-        p.color=0x44352E2B;p.style=Paint.Style.STROKE;p.strokeWidth=1f;c.drawPath(path,p);p.style=Paint.Style.FILL
-        p.color=0x22FFFFFF;c.drawLine(x-22f,y-1f,x,y+10f,p)
+        // Layered bevels, chipped edges and small stone seams create a hand-painted 16-bit tile look.
+        val hi=shade(color,17);val lo=shade(color,-24)
+        p.color=hi;val top=Path().apply{moveTo(x,y-12f);lineTo(x+25f,y);lineTo(x,y+2f);lineTo(x-25f,y);close()};c.drawPath(top,p)
+        p.color=lo;val side=Path().apply{moveTo(x-25f,y);lineTo(x,y+2f);lineTo(x,y+12f);close()};c.drawPath(side,p)
+        p.color=0x66352E2B;p.style=Paint.Style.STROKE;p.strokeWidth=1f;c.drawPath(path,p);p.style=Paint.Style.FILL
+        p.color=0x44FFFFFF;c.drawLine(x-20f,y-2f,x-2f,y+6f,p)
+        p.color=0x33201816;c.drawLine(x+7f,y-4f,x+13f,y-1f,p)
+        p.color=0x226F796B;c.drawLine(x-9f,y+2f,x-4f,y+4f,p)
     }
     private fun detail(c:Canvas,x:Float,y:Float,color:Int,k:Int) {
         p.color=Color.argb(110,Color.red(color),Color.green(color),Color.blue(color))
@@ -223,17 +239,26 @@ class GameView(context:Context):View(context) {
         polygon(c,floatArrayOf(x,y,x+w/2,y-40f,x+w,y,x+w/2,y+40f),0xFF352B2C.toInt())
         polygon(c,floatArrayOf(x,y,x+w/2,y+40f,x+w/2,y+h+30f,x,y+h),shade(color,-16))
         polygon(c,floatArrayOf(x+w/2,y+40f,x+w,y,x+w,y+h,x+w/2,y+h+30f),shade(color,8))
-        polygon(c,floatArrayOf(x-12f,y,x+w/2,y-53f,x+w+12f,y,x+w/2,y+49f),0xFF613B35.toInt())
-        polygon(c,floatArrayOf(x-12f,y,x+w/2,y-53f,x+w/2,y-42f,x,y+6f),0xFF925A44.toInt())
-        polygon(c,floatArrayOf(x+w/2,y-53f,x+w+12f,y,x+w,y+6f,x+w/2,y-42f),0xFF4A3035.toInt())
-        for(i in 1..4){p.color=0x55311F1D;c.drawLine(x+i*w/5,y+8f,x+i*w/5,y+h-5f,p)}
+        polygon(c,floatArrayOf(x-18f,y+2f,x+w/2,y-64f,x+w+18f,y+2f,x+w/2,y+56f),0xFF49302F.toInt())
+        polygon(c,floatArrayOf(x-18f,y+2f,x+w/2,y-64f,x+w/2,y-48f,x,y+12f),0xFFAA694B.toInt())
+        polygon(c,floatArrayOf(x+w/2,y-64f,x+w+18f,y+2f,x+w,y+12f,x+w/2,y-48f),0xFF55353A.toInt())
+        // Roof ridge, curved eaves, ceramic tile lines and carved timber supports.
+        p.color=0xFFD39A62.toInt();p.strokeWidth=2.2f;p.strokeCap=Paint.Cap.ROUND
+        c.drawLine(x+w/2,y-62f,x+w/2,y-42f,p);c.drawLine(x-13f,y+1f,x+w/2,y-59f,p);c.drawLine(x+w+13f,y+1f,x+w/2,y-59f,p)
+        p.color=0x66402A2A.toInt();p.strokeWidth=1.4f
+        for(i in 1..5){val t=i/6f;c.drawLine(x-10f+(w*.5f+10f)*t,y+2f-62f*t,x+w/2+(w*.5f+10f)*t,y+2f-62f*t,p)}
+        for(i in 1..4){p.color=0x55311F1D;c.drawLine(x+i*w/5,y+8f,x+i*w/5,y+h-5f,p);p.color=0xFFB17A4D.toInt();c.drawRect(x+i*w/5-2f,y+13f,x+i*w/5+2f,y+h-8f,p)}
         p.color=0xFF241C20.toInt();c.drawRect(x+w*.42f,y+h-12f,x+w*.61f,y+h+30f,p)
+        p.color=0xFFB47A48.toInt();c.drawRect(x+w*.40f,y+h-15f,x+w*.63f,y+h-10f,p)
+        p.color=0xFFFFC16A.toInt();c.drawRect(x+w*.46f,y+h-4f,x+w*.57f,y+h+4f,p)
     }
     private fun pine(c:Canvas,x:Float,y:Float,s:Float) {
         p.color=0x99000000.toInt();c.drawOval(x-18*s,y,x+18*s,y+8*s,p)
-        polygon(c,floatArrayOf(x,y-76*s,x-24*s,y-31*s,x-12*s,y-34*s,x-32*s,y-7*s,x+32*s,y-7*s,x+12*s,y-34*s,x+24*s,y-31*s),0xFF25513A.toInt())
-        p.color=0xFF68472F.toInt();c.drawRect(x-3*s,y-10*s,x+4*s,y+10*s,p)
-        p.color=0xFF648756.toInt();c.drawLine(x-2*s,y-56*s,x-9*s,y-25*s,p)
+        p.color=0xFF68472F.toInt();c.drawRect(x-4*s,y-15*s,x+5*s,y+13*s,p)
+        polygon(c,floatArrayOf(x,y-88*s,x-18*s,y-52*s,x-10*s,y-55*s,x-29*s,y-26*s,x-13*s,y-31*s,x-34*s,y-5*s,x+34*s,y-5*s,x+13*s,y-31*s,x+29*s,y-26*s,x+10*s,y-55*s,x+18*s,y-52*s),0xFF1E4434.toInt())
+        polygon(c,floatArrayOf(x,y-88*s,x-18*s,y-52*s,x-2*s,y-57*s,x+2*s,y-28*s,x+34*s,y-5*s,x-34*s,y-5*s),0xFF2F6547.toInt())
+        p.color=0xFF648756.toInt();p.strokeWidth=2f;c.drawLine(x-2*s,y-67*s,x-10*s,y-35*s,p);c.drawLine(x+3*s,y-49*s,x+14*s,y-24*s,p)
+        p.color=0xFF9AA66B.toInt();c.drawCircle(x-8*s,y-51*s,2.2f*s,p);c.drawCircle(x+10*s,y-28*s,2f*s,p)
     }
     private fun lantern(c:Canvas,x:Float,y:Float) {
         p.color=0xFF342923.toInt();p.strokeWidth=3f;c.drawLine(x,y-28f,x,y-5f,p)
@@ -256,9 +281,11 @@ class GameView(context:Context):View(context) {
         p.color=0xFFC18A4E.toInt();p.strokeWidth=2f;c.drawLine(x-12f,y-9f,x,y-1f,p);c.drawLine(x+12f,y-9f,x,y-1f,p)
     }
     private fun shrub(c:Canvas,x:Float,y:Float) {
-        p.color=0x77000000;c.drawOval(x-17f,y-3f,x+18f,y+8f,p)
-        p.color=0xFF315A3B.toInt();c.drawCircle(x-8f,y-10f,12f,p);c.drawCircle(x+5f,y-13f,14f,p);c.drawCircle(x+13f,y-5f,8f,p)
-        p.color=0xFF789957.toInt();c.drawCircle(x-6f,y-17f,4f,p);c.drawCircle(x+8f,y-19f,3f,p)
+        p.color=0x77000000;c.drawOval(x-20f,y-2f,x+21f,y+9f,p)
+        p.color=0xFF244531.toInt();c.drawCircle(x-9f,y-8f,13f,p);c.drawCircle(x+5f,y-13f,15f,p);c.drawCircle(x+15f,y-5f,9f,p)
+        p.color=0xFF356344.toInt();c.drawCircle(x-13f,y-13f,8f,p);c.drawCircle(x+1f,y-20f,10f,p);c.drawCircle(x+12f,y-13f,8f,p)
+        p.color=0xFF789957.toInt();c.drawCircle(x-7f,y-19f,4f,p);c.drawCircle(x+8f,y-22f,3f,p)
+        p.color=0xFFB4A56A.toInt();c.drawCircle(x+15f,y-10f,2f,p)
     }
     private fun rubble(c:Canvas,x:Float,y:Float) {
         polygon(c,floatArrayOf(x-22f,y,x-10f,y-16f,x+3f,y-13f,x+12f,y-2f,x+3f,y+5f),0xFF77716B.toInt())
