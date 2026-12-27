@@ -92,6 +92,9 @@ class GameView(context:Context):View(context) {
     private var attackWait=0f
     private var skillWait=0f
     private var hit=0f
+    private var turnNo=1
+    private var playerTurn=true
+    private var battleLog="전투 준비"
     private var clock=0f
     private var last=0L
     private var notice=""
@@ -127,7 +130,7 @@ class GameView(context:Context):View(context) {
     private fun sy(a:Float,b:Float)=104f+(a+b)*12.6f
 
     private fun spawnWave() {
-        foes.clear();kills=0
+        foes.clear();kills=0;turnNo=1;playerTurn=true;battleLog="전투 시작 · 행동을 선택하라"
         val c=chapter()
         foes.add(Foe(c.foe,4.4f+(chapterNo%3),5.5f,45+level*7,45+level*7,8+level,false))
         foes.add(Foe(c.foe,11.5f,5.1f+(chapterNo%2),48+level*7,48+level*7,9+level,false))
@@ -152,22 +155,8 @@ class GameView(context:Context):View(context) {
     private fun update(dt:Float) {
         attack=max(0f,attack-dt);attackWait=max(0f,attackWait-dt);skillWait=max(0f,skillWait-dt)
         hit=max(0f,hit-dt);noticeLife=max(0f,noticeLife-dt)
-        if(moving) {
-            val dx=destX-x;val dy=destY-y;val d=sqrt(dx*dx+dy*dy)
-            if(d>0.07f){facing=atan2(dy,dx);val step=min(d,2.55f*dt);x+=dx/d*step;y+=dy/d*step;walk+=dt*10f}else moving=false
-        }
-        if(joystick) {
-            val jx=joyX/54f;val jy=joyY/54f
-            if(abs(jx)+abs(jy)>0.14f){x=(x+jx*2.6f*dt).coerceIn(1f,17f);y=(y+jy*2.6f*dt).coerceIn(1f,17f);facing=atan2(jy,jx);walk+=dt*10f}
-        }
-        foes.filter{it.alive&&!dialog&&!cleared}.forEach{e->
-            e.hurt=max(0f,e.hurt-dt);e.swing=max(0f,e.swing-dt)
-            val dx=x-e.x;val dy=y-e.y;val d=sqrt(dx*dx+dy*dy)
-            if(d>1.12f){e.walking=true;e.facing=atan2(dy,dx);val speed=if(e.boss)0.78f else 0.92f;e.x+=dx/max(d,0.01f)*speed*dt;e.y+=dy/max(d,0.01f)*speed*dt}
-            else {e.walking=false;e.cooldown-=dt;if(e.cooldown<=0f&&e.hurt<=0f){e.cooldown=if(e.boss)1.05f else 1.35f;e.swing=0.28f
-                if(!cheatGod){hp=(hp-e.damage).coerceAtLeast(1);hit=0.2f;addText(x,y-0.4f,"-"+e.damage,0xFFFF7970.toInt())}
-            }}
-        }
+        // Turn-based mode: world movement and enemy actions are never advanced in real time.
+        moving=false; joystick=false; joyX=0f; joyY=0f
         texts.forEach{it.life-=dt;it.y-=dt*0.8f};texts.removeAll{it.life<=0}
         particles.forEach{it.x+=it.vx*dt;it.y+=it.vy*dt;it.vy+=1.3f*dt;it.life-=dt};particles.removeAll{it.life<=0}
         if(cheatResource){hp=maxHp();mp=maxMp()}
@@ -346,14 +335,15 @@ class GameView(context:Context):View(context) {
         p.color=0xFFF1D8A0.toInt();p.textSize=10f;c.drawText("HP $hp / "+maxHp(),255f,80f,p);c.drawText("MP $mp / "+maxMp(),255f,91f,p)
         panel(c,660f,15f,282f,76f,0xDD111821.toInt())
         p.color=0xFFE9D8B2.toInt();p.textSize=15f;c.drawText(chapter().title,677f,41f,p)
-        p.color=0xFFB9C0C8.toInt();p.textSize=11f;c.drawText(if(cleared)"임무 완료 · 다음 장으로" else chapter().objective,677f,63f,p);c.drawText("처치 $kills / 3",677f,81f,p)
+        p.color=0xFFB9C0C8.toInt();p.textSize=11f;c.drawText(if(cleared)"임무 완료 · 다음 장으로" else chapter().objective,677f,63f,p);c.drawText("턴 $turnNo · "+if(playerTurn)"아군 행동" else "적 행동",677f,81f,p)
+        panel(c,330f,15f,300f,50f,0xDD111821.toInt());p.color=0xFFFFE2A8.toInt();p.textSize=13f;c.drawText(battleLog,346f,45f,p)
     }
     private fun drawControls(c:Canvas) {
         p.color=0x553D566B;c.drawCircle(112f,445f,67f,p);p.color=0x887E9AAE.toInt();p.style=Paint.Style.STROKE;p.strokeWidth=3f;c.drawCircle(112f,445f,67f,p);p.style=Paint.Style.FILL
         p.color=0x775E8198;c.drawCircle(112f+joyX,445f+joyY,30f,p);p.color=0x99CAD5DA.toInt();c.drawCircle(112f+joyX,445f+joyY,20f,p)
-        button(c,730f,452f,"물약",0xFF4B7548.toInt());button(c,816f,452f,"무공",0xFF426A9D.toInt());button(c,902f,452f,"공격",0xFF9E443D.toInt())
+        button(c,700f,452f,"물약",0xFF4B7548.toInt());button(c,790f,452f,"무공",0xFF426A9D.toInt());button(c,880f,452f,"공격",0xFF9E443D.toInt());button(c,925f,350f,"방어",0xFF65717C.toInt())
         panel(c,17f,108f,208f,39f,0xAA111821.toInt());p.color=0xFFD9D0BF.toInt();p.textSize=13f;c.drawText("목표 · "+chapter().region+" 탐색",29f,133f,p)
-        p.color=0xCCFFFFFF.toInt();p.textSize=10f;c.drawText("터치 이동 · 좌측 스틱",28f,160f,p)
+        p.color=0xCCFFFFFF.toInt();p.textSize=10f;c.drawText("턴제 전투 · 행동 선택",28f,160f,p)
         panel(c,824f,101f,118f,38f,0xAA111821.toInt());p.color=0xFFF0D69C.toInt();p.textSize=12f;c.drawText("가방 / 설정",840f,126f,p)
     }
     private fun drawDialogue(c:Canvas) {
@@ -396,17 +386,37 @@ class GameView(context:Context):View(context) {
     private fun nearest():Foe?=foes.filter{it.alive}.minByOrNull{val dx=it.x-x;val dy=it.y-y;dx*dx+dy*dy}?.let{if((it.x-x).pow(2)+(it.y-y).pow(2)<13f)it else null}
 
     private fun strike(skill:Boolean) {
-        if(dialog||cleared)return
-        if(skill){if(!cheatSkill&&skillWait>0f){notify("무공을 다시 사용할 수 있을 때까지 기다려라.");return};if(!cheatResource&&mp<18){notify("내공이 부족하다.");return};if(!cheatResource)mp-=18;skillWait=if(cheatSkill)0f else 2.2f;attack=.34f}
-        else{if(attackWait>0f)return;attackWait=.38f;attack=.24f}
-        val target=nearest()
-        if(target==null){burst(x+.3f,y-.1f,if(skill)0xFFFFB96B.toInt() else 0xFFD7E6F5.toInt());return}
-        facing=atan2(target.y-y,target.x-x)
+        if(dialog||cleared||!playerTurn)return
+        if(skill&&!cheatSkill&&mp<18){notify("내공이 부족하다.");return}
+        if(skill&&!cheatResource)mp-=18
+        val target=foes.filter{it.alive}.minByOrNull{(it.x-x).pow(2)+(it.y-y).pow(2)}
+        if(target==null){notify("공격할 적이 없다.");return}
+        facing=atan2(target.y-y,target.x-x);attack=.34f
         val damage=(if(skill)44 else 23)+level*4
-        target.hp-=damage;target.hurt=.25f;target.x+=(x-target.x)*.08f;target.y+=(y-target.y)*.08f
+        target.hp-=damage;target.hurt=.45f
         addText(target.x,target.y-.5f,"-$damage",if(skill)0xFFFFC36A.toInt() else Color.WHITE)
         burst(target.x,target.y,if(skill)0xFFFF9D42.toInt() else 0xFFC9D9E8.toInt())
+        battleLog=(if(skill)"무공" else "일반 공격")+" · $damage 피해"
         if(target.hp<=0)defeat(target)
+        finishPlayerTurn()
+    }
+    private fun defend() {
+        if(dialog||cleared||!playerTurn)return
+        battleLog="방어 자세 · 이번 적 턴 피해 감소"
+        notify("방어 태세를 취했다.")
+        finishPlayerTurn(true)
+    }
+    private fun finishPlayerTurn(defending:Boolean=false) {
+        playerTurn=false
+        foes.filter{it.alive}.forEach { foe ->
+            val damage=if(defending) max(1,foe.damage/3) else foe.damage
+            if(!cheatGod){hp=(hp-damage).coerceAtLeast(1);addText(x,y-.4f,"-$damage",0xFFFF7970.toInt())}
+            foe.swing=.34f
+            if(hp<=1&&!cheatGod){hp=max(1,maxHp()/2);notify("기력을 다해 후퇴했다.")}
+        }
+        turnNo++;playerTurn=true
+        battleLog="턴 $turnNo · 아군 행동 선택"
+        persist()
     }
     private fun defeat(e:Foe) {
         e.alive=false;kills++
@@ -441,7 +451,7 @@ class GameView(context:Context):View(context) {
                 else if(py>370f&&px<230f){joystick=true;joyX=(px-112f).coerceIn(-45f,45f);joyY=(py-445f).coerceIn(-45f,45f)}
                 else worldTap(px,py)
             }
-            MotionEvent.ACTION_MOVE->{if(joystick){joyX=(px-112f).coerceIn(-54f,54f);joyY=(py-445f).coerceIn(-54f,54f)}}
+            MotionEvent.ACTION_MOVE->{ /* Turn-based combat does not use continuous movement. */ }
             MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->{joystick=false;joyX=0f;joyY=0f}
         }
         invalidate();return true
