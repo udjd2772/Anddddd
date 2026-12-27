@@ -8,12 +8,13 @@ import kotlin.math.*
 
 private data class StoryLine(val who:String,val text:String)
 private data class Chapter(val title:String,val region:String,val intro:List<StoryLine>,val objective:String,val foe:String,val boss:String,val ending:List<StoryLine>)
-private data class Foe(val name:String,var x:Float,var y:Float,var hp:Int,val maxHp:Int,val damage:Int,val boss:Boolean,var cooldown:Float=0f,var hurt:Float=0f,var swing:Float=0f,var alive:Boolean=true)
+private data class Foe(val name:String,var x:Float,var y:Float,var hp:Int,val maxHp:Int,val damage:Int,val boss:Boolean,var cooldown:Float=0f,var hurt:Float=0f,var swing:Float=0f,var alive:Boolean=true,var facing:Float=0f,var walking:Boolean=false)
 private data class FloatText(var x:Float,var y:Float,val text:String,var life:Float,val color:Int)
 private data class Particle(var x:Float,var y:Float,var vx:Float,var vy:Float,var life:Float,val color:Int)
 
 class GameView(context:Context):View(context) {
     private val p=Paint(Paint.ANTI_ALIAS_FLAG)
+    private val spriteSheet:Bitmap? = try { context.assets.open("character_sprites.png").use { BitmapFactory.decodeStream(it) } } catch (_:Exception) { null }
     private val save=context.getSharedPreferences("anddddd-rpg-save",Context.MODE_PRIVATE)
     private val chapters=listOf(
         Chapter("제1장 · 청운객잔의 밤","청운 마을",
@@ -162,8 +163,8 @@ class GameView(context:Context):View(context) {
         foes.filter{it.alive&&!dialog&&!cleared}.forEach{e->
             e.hurt=max(0f,e.hurt-dt);e.swing=max(0f,e.swing-dt)
             val dx=x-e.x;val dy=y-e.y;val d=sqrt(dx*dx+dy*dy)
-            if(d>1.12f){val speed=if(e.boss)0.78f else 0.92f;e.x+=dx/max(d,0.01f)*speed*dt;e.y+=dy/max(d,0.01f)*speed*dt}
-            else {e.cooldown-=dt;if(e.cooldown<=0f&&e.hurt<=0f){e.cooldown=if(e.boss)1.05f else 1.35f;e.swing=0.28f
+            if(d>1.12f){e.walking=true;e.facing=atan2(dy,dx);val speed=if(e.boss)0.78f else 0.92f;e.x+=dx/max(d,0.01f)*speed*dt;e.y+=dy/max(d,0.01f)*speed*dt}
+            else {e.walking=false;e.cooldown-=dt;if(e.cooldown<=0f&&e.hurt<=0f){e.cooldown=if(e.boss)1.05f else 1.35f;e.swing=0.28f
                 if(!cheatGod){hp=(hp-e.damage).coerceAtLeast(1);hit=0.2f;addText(x,y-0.4f,"-"+e.damage,0xFFFF7970.toInt())}
             }}
         }
@@ -280,14 +281,34 @@ class GameView(context:Context):View(context) {
         actors.add((x+y) to this)
         foes.filter{it.alive}.forEach{actors.add((it.x+it.y) to it)}
         actors.sortedBy{it.first}.forEach{val a=it.second
-            if(a is Foe)drawFighter(c,a.x,a.y,a.name,a.boss,a.hurt,a.swing,false)
-            else drawFighter(c,x,y,"주인공",false,hit,attack,true)
+            if(a is Foe)drawFighter(c,a.x,a.y,a.name,a.boss,a.hurt,a.swing,false,a.facing,a.walking)
+            else drawFighter(c,x,y,"주인공",false,hit,attack,true,facing,moving)
         }
         texts.forEach{val px=sx(it.x,it.y);val py=sy(it.x,it.y)-35f;p.color=it.color;p.textSize=17f;p.typeface=Typeface.DEFAULT_BOLD;p.setShadowLayer(4f,1f,2f,Color.BLACK);c.drawText(it.text,px,py,p);p.clearShadowLayer()}
         particles.forEach{p.color=it.color;c.drawCircle(sx(it.x,it.y),sy(it.x,it.y)-20f,2f+it.life*2f,p)}
     }
-    private fun drawFighter(c:Canvas,wx:Float,wy:Float,name:String,boss:Boolean,hurt:Float,swing:Float,hero:Boolean) {
+
+    private fun drawSprite(c:Canvas,bx:Float,by:Float,name:String,boss:Boolean,hurt:Float,swing:Float,hero:Boolean,angle:Float,walking:Boolean):Boolean {
+        val sheet=spriteSheet ?: return false
+        val dx=cos(angle);val dy=sin(angle)
+        val direction=if(abs(dx)>abs(dy)){if(dx<0)1 else 2}else{if(dy>0)0 else 3}
+        val variant=if(hero)0 else if(boss)2 else 1
+        val frame=if(swing>0f||(hero&&attack>0f))3 else if(walking){if((clock*7f).toInt()%2==0)1 else 2}else 0
+        val source=Rect(frame*32,(variant*4+direction)*40,(frame+1)*32,(variant*4+direction+1)*40)
+        val bob=if(walking)sin(clock*10f)*1.5f else sin(clock*2.0+bx*.01).toFloat()*.45f
+        val half=if(boss)33f else 28f
+        p.isFilterBitmap=false;p.alpha=255;p.color=Color.WHITE
+        p.color=0x88000000.toInt();c.drawOval(bx-half*.53f,by+2f,bx+half*.53f,by+10f,p)
+        p.color=Color.WHITE
+        c.drawBitmap(sheet,source,RectF(bx-half,by-70f+bob,bx+half,by+8f+bob),p)
+        if(hurt>0f){p.color=0x44FFFFFF;c.drawOval(bx-half*.75f,by-65f,bx+half*.75f,by+3f,p)}
+        if(!hero&&boss){p.color=0xFFFFD68A.toInt();p.textSize=11f;p.textAlign=Paint.Align.CENTER;c.drawText(name,bx,by-78f,p);p.textAlign=Paint.Align.LEFT}
+        return true
+    }
+
+    private fun drawFighter(c:Canvas,wx:Float,wy:Float,name:String,boss:Boolean,hurt:Float,swing:Float,hero:Boolean,angle:Float,walking:Boolean) {
         val bx=sx(wx,wy);val by=sy(wx,wy)
+        if(drawSprite(c,bx,by,name,boss,hurt,swing,hero,angle,walking)) return
         val bob=if(hero&&moving)sin(walk)*2f else sin(clock*2f+wx)*.7f
         val scale=if(boss)1.22f else 1f
         val robe=if(hero)0xFF315F9A.toInt() else if(boss)0xFF632F45.toInt() else 0xFF8D3833.toInt()
