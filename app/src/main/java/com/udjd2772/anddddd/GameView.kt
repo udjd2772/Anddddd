@@ -84,6 +84,7 @@ class GameView(context:Context):View(context) {
     private var destX=x
     private var destY=y
     private var moving=false
+    private var walkLife=0f
     private var joystick=false
     private var joyX=0f
     private var joyY=0f
@@ -156,9 +157,13 @@ class GameView(context:Context):View(context) {
     private fun update(dt:Float) {
         attack=max(0f,attack-dt);attackWait=max(0f,attackWait-dt);skillWait=max(0f,skillWait-dt)
         hit=max(0f,hit-dt);noticeLife=max(0f,noticeLife-dt)
-        foes.forEach { it.hurt=max(0f,it.hurt-dt);it.swing=max(0f,it.swing-dt) }
-        // Turn-based mode: movement is committed only by a player action, never by frame time.
-        moving=false; joystick=false; joyX=0f; joyY=0f
+        foes.forEach {
+            it.hurt=max(0f,it.hurt-dt);it.swing=max(0f,it.swing-dt)
+            if(it.walking){it.cooldown-=dt;if(it.cooldown<=0f)it.walking=false}
+        }
+        // Animation timers only decorate discrete turn actions; they never move actors.
+        walkLife=max(0f,walkLife-dt);moving=walkLife>0f
+        joystick=false;joyX=0f;joyY=0f
         texts.forEach{it.life-=dt;it.y-=dt*0.8f};texts.removeAll{it.life<=0}
         particles.forEach{it.x+=it.vx*dt;it.y+=it.vy*dt;it.vy+=1.3f*dt;it.life-=dt};particles.removeAll{it.life<=0}
         if(cheatResource){hp=maxHp();mp=maxMp()}
@@ -471,7 +476,7 @@ class GameView(context:Context):View(context) {
                 if(abs(dx)>=abs(dy)) foe.x+=(if(dx>0f)1f else -1f)
                 else foe.y+=(if(dy>0f)1f else -1f)
                 foe.x=foe.x.coerceIn(1f,17f);foe.y=foe.y.coerceIn(1f,17f)
-                foe.facing=atan2(y-foe.y,x-foe.x);foe.walking=true;approaches++
+                foe.facing=atan2(y-foe.y,x-foe.x);foe.walking=true;foe.cooldown=.32f;approaches++
             }
         }
         if(hp<=0&&!cheatGod){hp=max(1,maxHp()/2);x=8f;y=9f;notify("기력을 잃고 후퇴했다. 절반의 기력으로 복귀한다.")}
@@ -518,7 +523,7 @@ class GameView(context:Context):View(context) {
         facing=atan2(dy,dx)
         if(abs(dx)>=abs(dy))x+=(if(dx>0f)1f else -1f) else y+=(if(dy>0f)1f else -1f)
         x=x.coerceIn(1f,17f);y=y.coerceIn(1f,17f)
-        moving=true;walk+=1f;battleLog="이동 · 한 칸 전진"
+        moving=true;walkLife=.32f;walk+=1f;battleLog="이동 · 한 칸 전진"
         finishPlayerTurn()
     }
 
