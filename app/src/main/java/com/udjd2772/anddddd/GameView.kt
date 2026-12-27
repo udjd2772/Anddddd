@@ -286,6 +286,9 @@ class GameView(context:Context):View(context) {
             if(a is Foe)drawFighter(c,a.x,a.y,a.name,a.boss,a.hurt,a.swing,false,a.facing,a.walking)
             else drawFighter(c,x,y,"주인공",false,hit,attack,true,facing,moving)
         }
+        foes.filter{it.alive&&it.telegraph}.forEach {
+            CombatEffectRenderer.drawBossTelegraph(c,p,sx(it.x,it.y),sy(it.x,it.y),clock)
+        }
         selectedFoe?.takeIf{it.alive}?.let {
             val bx=sx(it.x,it.y);val by=sy(it.x,it.y)
             p.color=0xFFFFD36A.toInt();p.style=Paint.Style.STROKE;p.strokeWidth=2.5f
