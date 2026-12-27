@@ -233,12 +233,15 @@ class GameView(context:Context):View(context) {
         val now=System.nanoTime()
         val dt=if(last==0L) 0.016f else ((now-last)/1e9f).coerceIn(0.001f,0.05f)
         last=now;clock+=dt;update(dt)
-        val scale=min(width/960f,height/540f)
-        c.save();c.translate((width-960f*scale)/2f,(height-540f*scale)/2f);c.scale(scale,scale)
-        drawBackground(c);drawMap(c);drawActors(c);drawHud(c);drawControls(c)
-        if(dialog)drawDialogue(c)
-        if(menu.isNotEmpty())drawMenu(c)
-        if(noticeLife>0)drawNotice(c)
+        val scale=min(width/540f,height/960f)
+        c.save();c.translate((width-540f*scale)/2f,(height-960f*scale)/2f);c.scale(scale,scale)
+        c.save();c.translate(0f,278f);c.scale(0.5625f,0.5625f)
+        drawBackground(c);drawMap(c);drawActors(c)
+        c.restore()
+        drawPortraitHud(c);drawPortraitControls(c)
+        if(dialog)drawPortraitDialogue(c)
+        if(menu.isNotEmpty())drawPortraitMenu(c)
+        if(noticeLife>0)drawPortraitNotice(c)
         c.restore();postInvalidateDelayed(16L)
     }
 
@@ -460,6 +463,51 @@ class GameView(context:Context):View(context) {
         if(!hero&&boss){p.color=0xFFFFD68A.toInt();p.textSize=11f;p.textAlign=Paint.Align.CENTER;c.drawText(name,bx,by-79f,p);p.textAlign=Paint.Align.LEFT}
     }
 
+    private fun drawPortraitHud(c:Canvas) {
+        panel(c,14f,14f,512f,132f,0xE6111821.toInt())
+        p.color=0xFFE0D2B4.toInt();p.textSize=20f;p.typeface=Typeface.DEFAULT_BOLD
+        c.drawText("강호행록 · "+chapter().region,30f,44f,p)
+        p.textSize=13f;p.color=0xFFC8C5BB.toInt();c.drawText("Lv."+level+"   EXP "+exp+"/100   은전 "+gold,30f,68f,p)
+        bar(c,30f,82f,300f,11f,hp.toFloat()/maxHp(),0xFFB53F3D.toInt())
+        bar(c,30f,101f,300f,8f,mp.toFloat()/maxMp(),0xFF448EC4.toInt())
+        p.color=0xFFF1D8A0.toInt();p.textSize=12f;c.drawText("HP "+hp+"/"+maxHp()+"   MP "+mp+"/"+maxMp(),30f,128f,p)
+        panel(c,14f,158f,512f,88f,0xCC111821.toInt())
+        p.color=0xFFE9D8B2.toInt();p.textSize=15f;c.drawText(chapter().title,28f,184f,p)
+        p.color=0xFFB9C0C8.toInt();p.textSize=12f;wrap(c,if(cleared)"임무 완료 · 다음 장으로" else chapter().objective,28f,207f,480f,16f)
+        p.color=0xFFFFE2A8.toInt();p.textSize=12f;c.drawText("턴 "+turnNo+" · "+if(playerTurn)"아군 행동" else "적 행동",28f,235f,p)
+        panel(c,14f,610f,512f,62f,0xCC111821.toInt())
+        p.color=0xFFFFE2A8.toInt();p.textSize=14f;wrap(c,battleLog,28f,635f,480f,18f)
+        p.color=0xFFBFC6CB.toInt();p.textSize=11f;c.drawText("전장을 터치해 한 칸 이동 · 이동도 한 턴 소모",28f,658f,p)
+    }
+    private fun drawPortraitControls(c:Canvas) {
+        panel(c,14f,690f,512f,245f,0xDD111821.toInt())
+        p.color=0xFFE5D7BD.toInt();p.textSize=13f;c.drawText("행동 선택",30f,718f,p)
+        button(c,94f,875f,"물약",0xFF4B7548.toInt());button(c,270f,875f,"무공",0xFF426A9D.toInt());button(c,446f,875f,"공격",0xFF9E443D.toInt())
+        button(c,446f,775f,"방어",0xFF65717C.toInt());button(c,94f,775f,"가방",0xFF806347.toInt());button(c,270f,775f,"설정",0xFF596779.toInt())
+    }
+    private fun drawPortraitDialogue(c:Canvas) {
+        panel(c,20f,300f,500f,360f,0xF0121721.toInt())
+        p.color=0xFFC5A66E.toInt();p.style=Paint.Style.STROKE;p.strokeWidth=2f;c.drawRoundRect(20f,300f,520f,660f,12f,12f,p);p.style=Paint.Style.FILL
+        portrait(c,100f,590f,lines.getOrNull(lineNo)?.who?:"서술")
+        p.color=0xFFE8C887.toInt();p.textSize=19f;p.typeface=Typeface.DEFAULT_BOLD;c.drawText(lines.getOrNull(lineNo)?.who?:"서술",175f,365f,p)
+        p.color=0xFFF2EFE6.toInt();p.textSize=17f;p.typeface=Typeface.DEFAULT;wrap(c,lines.getOrNull(lineNo)?.text?:"",175f,410f,320f,30f)
+        p.color=0xFFB8B4AA.toInt();p.textSize=12f;c.drawText("화면을 눌러 계속",300f,625f,p)
+    }
+    private fun drawPortraitMenu(c:Canvas) {
+        panel(c,30f,270f,480f,420f,0xF0161D28.toInt())
+        p.color=0xFFE4C58C.toInt();p.textSize=22f;p.typeface=Typeface.DEFAULT_BOLD;c.drawText(when(menu){"cheat"->"비전 설정";"bag"->"행낭";else->"강호 수첩"},58f,315f,p)
+        p.color=0xFFE7E3D9.toInt();p.textSize=16f;p.typeface=Typeface.DEFAULT
+        when(menu) {
+            "cheat"->{menuItem(c,385f,"무적",cheatGod);menuItem(c,450f,"체력·내공 무한",cheatResource);menuItem(c,515f,"무공 대기시간 제거",cheatSkill);menuItem(c,580f,"스토리 임무 즉시 해금",cheatStory)}
+            "bag"->{c.drawText("회복단 × "+potions,58f,390f,p);c.drawText("은전 "+gold,58f,445f,p);c.drawText("내공 "+mp+" / "+maxMp(),58f,500f,p)}
+            else->{wrap(c,chapter().objective,58f,390f,420f,24f);c.drawText("진행 상황 "+kills+" / 3",58f,465f,p);c.drawText("이야기 장수 "+(chapterNo+1)+" / "+chapters.size,58f,520f,p)}
+        }
+        panel(c,370f,610f,112f,54f,0xFF734A37.toInt());p.color=Color.WHITE;p.textSize=15f;c.drawText("닫기",402f,644f,p)
+    }
+    private fun drawPortraitNotice(c:Canvas) {
+        panel(c,55f,520f,430f,58f,0xE8192029.toInt());p.color=0xFFFFE6B1.toInt();p.textSize=14f;p.textAlign=Paint.Align.CENTER
+        c.drawText(notice,270f,555f,p);p.textAlign=Paint.Align.LEFT
+    }
     private fun drawHud(c:Canvas) {
         panel(c,18f,15f,300f,78f,0xDD111821.toInt())
         p.color=0xFFE0D2B4.toInt();p.textSize=18f;p.typeface=Typeface.DEFAULT_BOLD;c.drawText("강호행록 · "+chapter().region,34f,42f,p)
@@ -641,20 +689,22 @@ class GameView(context:Context):View(context) {
     }
 
     override fun onTouchEvent(e:MotionEvent):Boolean {
-        val scale=min(width/960f,height/540f);val px=(e.x-(width-960f*scale)/2f)/scale;val py=(e.y-(height-540f*scale)/2f)/scale
+        val scale=min(width/540f,height/960f);val px=(e.x-(width-540f*scale)/2f)/scale;val py=(e.y-(height-960f*scale)/2f)/scale
         when(e.action){
             MotionEvent.ACTION_DOWN->{
                 if(dialog)advance()
                 else if(menu.isNotEmpty()){
                     when(menu){
-                        "cheat"->when{py in 145f..180f->cheatGod=!cheatGod;py in 181f..225f->cheatResource=!cheatResource;py in 226f..270f->cheatSkill=!cheatSkill;py in 271f..315f->cheatStory=!cheatStory;else->menu=""}
+                        "cheat"->when{py in 350f..415f->cheatGod=!cheatGod;py in 416f..480f->cheatResource=!cheatResource;py in 481f..545f->cheatSkill=!cheatSkill;py in 546f..610f->cheatStory=!cheatStory;else->menu=""}
                         "bag"->{if(px>570f&&py>380f)menu="" else if(py in 150f..210f)potion()}
                         else->if(px>570f&&py>380f)menu="" else menu=""
                     };persist()
-                }else if(px>810f&&py in 90f..150f)menu=if(px>875f)"quest" else "cheat"
-                else if(px>875f&&py in 320f..390f)defend()
-                else if(px>680f&&py>395f){if(px>865f)strike(false)else if(px>785f)strike(true)else potion()}
-                else worldTap(px,py)
+                }else if(py in 760f..835f&&px>330f)defend()
+                else if(py>835f){if(px>365f)strike(false)else if(px>180f)strike(true)else potion()}
+                else if(py in 690f..850f&&px in 25f..165f)menu="bag"
+                else if(px>350f&&py in 105f..175f)menu="quest"
+                else if(px>350f&&py in 20f..95f)menu="cheat"
+                else if(py in 275f..590f)worldTap(px/0.5625f,(py-278f)/0.5625f)
             }
             MotionEvent.ACTION_MOVE->{ /* Tap-to-move is a single discrete turn action. */ }
             MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->{joystick=false;joyX=0f;joyY=0f}
