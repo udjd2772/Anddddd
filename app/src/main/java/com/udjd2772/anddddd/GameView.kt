@@ -311,7 +311,15 @@ class GameView(context:Context):View(context) {
         val dx=cos(angle);val dy=sin(angle)
         val direction=if(abs(dx)>abs(dy)){if(dx<0)1 else 2}else{if(dy>0)0 else 3}
         val variant=if(hero)0 else if(boss)2 else 1
-        val frame=if(swing>0f||(hero&&attack>0f))3 else if(walking){if((clock*7f).toInt()%2==0)1 else 2}else 0
+        val swingLife=if(hero)attack else swing
+        val swingDuration=if(hero)0.34f else 0.48f
+        val swingProgress=(swingLife/swingDuration).coerceIn(0f,1f)
+        // Use both attack cells in sequence instead of freezing on the final pose.
+        val frame=when {
+            swingLife>0f -> if(swingProgress>0.5f)2 else 3
+            walking -> if((clock*7f).toInt()%2==0)1 else 2
+            else -> 0
+        }
         val source=Rect(frame*32,(variant*4+direction)*40,(frame+1)*32,(variant*4+direction+1)*40)
         val bob=if(walking)sin(clock*10f)*1.5f else sin(clock*2.0+bx*.01).toFloat()*.45f
         val half=if(boss)33f else 28f
@@ -321,11 +329,10 @@ class GameView(context:Context):View(context) {
         c.drawBitmap(sheet,source,RectF(bx-half,by-70f+bob,bx+half,by+8f+bob),p)
         // A short directional blade trail makes the attack frame readable even
         // when the source atlas has only a single attack pose.
-        val swingLife=if(hero)attack else swing
         if(swingLife>0f){
             val oldColor=p.color;val oldAlpha=p.alpha;val oldStyle=p.style
             val oldWidth=p.strokeWidth;val oldCap=p.strokeCap
-            val progress=(swingLife/0.34f).coerceIn(0f,1f)
+            val progress=swingProgress
             c.save()
             c.rotate(angle*180f/Math.PI.toFloat(),bx,by-34f+bob)
             p.style=Paint.Style.STROKE;p.strokeCap=Paint.Cap.ROUND
