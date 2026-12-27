@@ -162,7 +162,6 @@ class GameView(context:Context):View(context) {
         texts.forEach{it.life-=dt;it.y-=dt*0.8f};texts.removeAll{it.life<=0}
         particles.forEach{it.x+=it.vx*dt;it.y+=it.vy*dt;it.vy+=1.3f*dt;it.life-=dt};particles.removeAll{it.life<=0}
         if(cheatResource){hp=maxHp();mp=maxMp()}
-        if(hp<=1&&hit<=0f){hp=maxHp()/2;x=8f;y=9f;notify("기력을 다해 후퇴했다. 절반의 기력으로 다시 일어났다.")}
     }
 
     private fun drawBackground(c:Canvas) {
@@ -422,13 +421,13 @@ class GameView(context:Context):View(context) {
 
     private fun strike(skill:Boolean) {
         if(dialog||cleared||!playerTurn)return
-        if(skill&&!cheatSkill&&mp<18){notify("내공이 부족하다.");return}
-        if(skill&&!cheatResource)mp-=18
         val target=selectedFoe?.takeIf{it.alive}
             ?:foes.filter{it.alive}.minByOrNull{(it.x-x).pow(2)+(it.y-y).pow(2)}
         if(target==null){notify("공격할 적이 없다.");return}
         val distance=kotlin.math.sqrt((target.x-x).pow(2)+(target.y-y).pow(2))
         if(distance>2.25f){notify("공격 사거리 밖이다. 이동해 접근하라.");return}
+        if(skill&&!cheatSkill&&!cheatResource&&mp<18){notify("내공이 부족하다.");return}
+        if(skill&&!cheatSkill&&!cheatResource)mp-=18
         selectedFoe=target
         facing=atan2(target.y-y,target.x-x);attack=.34f
         val damage=(if(skill)44 else 23)+level*4
@@ -446,29 +445,35 @@ class GameView(context:Context):View(context) {
         finishPlayerTurn(true)
     }
     private fun finishPlayerTurn(defending:Boolean=false) {
+        // A killing blow that ends the encounter must not grant a free enemy phase.
+        if(cleared||foes.none{it.alive}){playerTurn=true;return}
         playerTurn=false
         var attackers=0
+        var approaches=0
         foes.filter{it.alive}.forEach { foe ->
             val dx=x-foe.x; val dy=y-foe.y
             val distance=kotlin.math.sqrt(dx*dx+dy*dy)
-            if(distance<=1.65f) {
-                val damage=if(defending) max(1,foe.damage/3) else foe.damage
-                if(!cheatGod){hp=(hp-damage).coerceAtLeast(1);addText(x,y-.4f,"-$damage",0xFFFF7970.toInt())}
-                foe.facing=atan2(y-foe.y,x-foe.x);foe.swing=.34f;attackers++
+            val bossTechnique=foe.boss&&turnNo%3==0
+            val attackRange=if(bossTechnique)2.35f else 1.65f
+            if(distance<=attackRange) {
+                val baseDamage=if(bossTechnique)foe.damage*2 else foe.damage
+                val damage=if(defending)max(1,baseDamage/3)else baseDamage
+                if(!cheatGod){hp=(hp-damage).coerceAtLeast(0);addText(x,y-.4f,"-$damage",0xFFFF7970.toInt())}
+                foe.facing=atan2(y-foe.y,x-foe.x);foe.swing=.48f;attackers++
+                if(bossTechnique){notify(foe.name+" · 필살기!");burst(x,y,0xFFFF7043.toInt())}
             } else {
-                // Enemies spend their turn closing distance instead of striking from across the map.
+                // Enemies spend one discrete action closing distance; no frame-driven pursuit.
                 if(abs(dx)>=abs(dy)) foe.x+=(if(dx>0f)1f else -1f)
                 else foe.y+=(if(dy>0f)1f else -1f)
                 foe.x=foe.x.coerceIn(1f,17f);foe.y=foe.y.coerceIn(1f,17f)
-                foe.facing=atan2(y-foe.y,x-foe.x);foe.walking=true
+                foe.facing=atan2(y-foe.y,x-foe.x);foe.walking=true;approaches++
             }
         }
-        if(attackers>0) battleLog="적 행동 · ${attackers}명 공격"
-        else battleLog="적 행동 · 적이 거리를 좁혔다"
-        if(hp<=1&&!cheatGod){hp=max(1,maxHp()/2);notify("기력을 다해 후퇴했다.")}
-        turnNo++;playerTurn=true
+        if(hp<=0&&!cheatGod){hp=max(1,maxHp()/2);x=8f;y=9f;notify("기력을 잃고 후퇴했다. 절반의 기력으로 복귀한다.")}
+        turnNo++
+        playerTurn=true
         if(cheatResource){hp=maxHp();mp=maxMp()}
-        battleLog="턴 $turnNo · 아군 행동 선택"
+        battleLog=when{attackers>0&&approaches>0->"적 행동 · 공격 ${attackers} / 접근 ${approaches}";attackers>0->"적 행동 · ${attackers}명 공격";else->"적 행동 · ${approaches}명 접근"}
         persist()
     }
     private fun defeat(e:Foe) {
