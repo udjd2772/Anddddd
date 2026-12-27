@@ -463,7 +463,7 @@ class GameView(context:Context):View(context) {
                 foe.facing=atan2(y-foe.y,x-foe.x);foe.walking=true
             }
         }
-        if(attackers>0) battleLog="적 행동 · $attackers명 공격"
+        if(attackers>0) battleLog="적 행동 · ${attackers}명 공격"
         else battleLog="적 행동 · 적이 거리를 좁혔다"
         if(hp<=1&&!cheatGod){hp=max(1,maxHp()/2);notify("기력을 다해 후퇴했다.")}
         turnNo++;playerTurn=true
