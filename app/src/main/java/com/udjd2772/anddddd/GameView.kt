@@ -18,7 +18,10 @@ class GameView(context:Context):View(context) {
     // 4 directions for each of hero, regular foe, and boss.
     private val spriteSheet:Bitmap? = try {
         context.assets.open("character_sprites.png").use { BitmapFactory.decodeStream(it) }
-            ?.takeIf { it.width == 128 && it.height == 480 }
+            ?.let { bitmap ->
+                if (bitmap.width == 128 && bitmap.height == 480) bitmap
+                else { bitmap.recycle(); null }
+            }
     } catch (_:Exception) { null }
     private val save=context.getSharedPreferences("anddddd-rpg-save",Context.MODE_PRIVATE)
     private val chapters=listOf(
