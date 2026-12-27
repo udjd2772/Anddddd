@@ -75,6 +75,7 @@ class GameView(context:Context):View(context) {
     private var cleared=false
     private var questStarted=false
     private var foes=mutableListOf<Foe>()
+    private var selectedFoe:Foe?=null
     private var texts=mutableListOf<FloatText>()
     private var particles=mutableListOf<Particle>()
     private var kills=0
@@ -130,7 +131,7 @@ class GameView(context:Context):View(context) {
     private fun sy(a:Float,b:Float)=104f+(a+b)*12.6f
 
     private fun spawnWave() {
-        foes.clear();kills=0;turnNo=1;playerTurn=true;battleLog="전투 시작 · 행동을 선택하라"
+        foes.clear();selectedFoe=null;kills=0;turnNo=1;playerTurn=true;battleLog="전투 시작 · 행동을 선택하라"
         val c=chapter()
         foes.add(Foe(c.foe,4.4f+(chapterNo%3),5.5f,45+level*7,45+level*7,8+level,false))
         foes.add(Foe(c.foe,11.5f,5.1f+(chapterNo%2),48+level*7,48+level*7,9+level,false))
@@ -301,6 +302,11 @@ class GameView(context:Context):View(context) {
             if(a is Foe)drawFighter(c,a.x,a.y,a.name,a.boss,a.hurt,a.swing,false,a.facing,a.walking)
             else drawFighter(c,x,y,"주인공",false,hit,attack,true,facing,moving)
         }
+        selectedFoe?.takeIf{it.alive}?.let {
+            val bx=sx(it.x,it.y);val by=sy(it.x,it.y)
+            p.color=0xFFFFD36A.toInt();p.style=Paint.Style.STROKE;p.strokeWidth=2.5f
+            c.drawOval(bx-31f,by-2f,bx+31f,by+12f,p);p.style=Paint.Style.FILL
+        }
         texts.forEach{val px=sx(it.x,it.y);val py=sy(it.x,it.y)-35f;p.color=it.color;p.textSize=17f;p.typeface=Typeface.DEFAULT_BOLD;p.setShadowLayer(4f,1f,2f,Color.BLACK);c.drawText(it.text,px,py,p);p.clearShadowLayer()}
         particles.forEach{p.color=it.color;c.drawCircle(sx(it.x,it.y),sy(it.x,it.y)-20f,2f+it.life*2f,p)}
     }
@@ -418,8 +424,12 @@ class GameView(context:Context):View(context) {
         if(dialog||cleared||!playerTurn)return
         if(skill&&!cheatSkill&&mp<18){notify("내공이 부족하다.");return}
         if(skill&&!cheatResource)mp-=18
-        val target=foes.filter{it.alive}.minByOrNull{(it.x-x).pow(2)+(it.y-y).pow(2)}
+        val target=selectedFoe?.takeIf{it.alive}
+            ?:foes.filter{it.alive}.minByOrNull{(it.x-x).pow(2)+(it.y-y).pow(2)}
         if(target==null){notify("공격할 적이 없다.");return}
+        val distance=kotlin.math.sqrt((target.x-x).pow(2)+(target.y-y).pow(2))
+        if(distance>2.25f){notify("공격 사거리 밖이다. 이동해 접근하라.");return}
+        selectedFoe=target
         facing=atan2(target.y-y,target.x-x);attack=.34f
         val damage=(if(skill)44 else 23)+level*4
         target.hp-=damage;target.hurt=.45f
@@ -462,7 +472,7 @@ class GameView(context:Context):View(context) {
         persist()
     }
     private fun defeat(e:Foe) {
-        e.alive=false;kills++
+        e.alive=false;if(selectedFoe===e)selectedFoe=null;kills++
         val reward=if(e.boss)90 else 30;exp+=reward;gold+=if(e.boss)80 else 18
         if(gold%100<if(e.boss)80 else 18)potions++
         notify(e.name+" 격파 · 경험치 +$reward")
@@ -485,6 +495,12 @@ class GameView(context:Context):View(context) {
     private fun advance(){if(lineNo<lines.lastIndex){lineNo++;return};if(cleared)nextChapter()else{dialog=false;if(cheatStory){cleared=true;dialog=true;lines=chapter().ending;lineNo=0}else if(!questStarted)spawnWave()}}
     private fun worldTap(px:Float,py:Float){
         if(px !in 0f..960f||py !in 175f..355f||dialog||cleared||!questStarted||!playerTurn)return
+        val tapped=foes.filter{it.alive}.firstOrNull {
+            val fx=sx(it.x,it.y);val fy=sy(it.x,it.y)-31f
+            val dx=px-fx;val dy=py-fy
+            dx*dx+dy*dy<=42f*42f
+        }
+        if(tapped!=null){selectedFoe=tapped;notify(tapped.name+" 선택");return}
         val u=(px-480f)/25f;val v=(py-104f)/12.6f
         destX=((u+v)/2f).coerceIn(1f,17f);destY=((v-u)/2f).coerceIn(1f,17f)
         val dx=destX-x;val dy=destY-y
