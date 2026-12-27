@@ -168,6 +168,40 @@ class GameView(context:Context):View(context) {
             ?.let { it.first.toFloat() to it.second.toFloat() }
     }
 
+    // Breadth-first search finds one legal step toward the player without
+    // crossing blocked terrain or another living actor.
+    private fun nextPathStep(foe:Foe):Pair<Float,Float>? {
+        val start=foe.x.roundToInt() to foe.y.roundToInt()
+        val target=x.roundToInt() to y.roundToInt()
+        val queue=mutableListOf(start)
+        val previous=mutableMapOf<Pair<Int,Int>,Pair<Int,Int>?>(start to null)
+        var index=0
+        var reached:Pair<Int,Int>?=null
+        while(index<queue.size&&reached==null) {
+            val current=queue[index++]
+            if(abs(current.first-target.first)+abs(current.second-target.second)<=1) {
+                reached=current
+                break
+            }
+            val neighbors=listOf(
+                current.first+1 to current.second,
+                current.first-1 to current.second,
+                current.first to current.second+1,
+                current.first to current.second-1
+            ).sortedBy { (nx,ny)->abs(nx-target.first)+abs(ny-target.second) }
+            neighbors.forEach { next ->
+                if(next !in previous&&isWalkableTile(next.first,next.second)&&
+                    !isOccupied(next.first.toFloat(),next.second.toFloat(),foe)) {
+                    previous[next]=current
+                    queue.add(next)
+                }
+            }
+        }
+        var cursor=reached?:return null
+        while(previous[cursor]!=start) cursor=previous[cursor]?:return null
+        return cursor.first.toFloat() to cursor.second.toFloat()
+    }
+
     private fun spawnWave() {
         foes.clear();selectedFoe=null;kills=0;turnNo=1;playerTurn=true;battleLog="전투 시작 · 행동을 선택하라"
         if(!isWalkable(x,y)) {
@@ -538,19 +572,8 @@ class GameView(context:Context):View(context) {
                 foe.facing=atan2(y-foe.y,x-foe.x);foe.swing=.48f;attackers++
                 if(bossTechnique){foe.telegraph=false;notify(foe.name+" · 필살기!");burst(x,y,0xFFFF7043.toInt())}
             } else {
-                // Enemies spend one discrete action closing distance; no frame-driven pursuit.
-                val stepX=if(dx>0f)1f else -1f
-                val stepY=if(dy>0f)1f else -1f
-                val primaryX=abs(dx)>=abs(dy)
-                val candidates=if(primaryX)listOfNotNull(
-                    if(abs(dx)>0.5f)foe.x+stepX to foe.y else null,
-                    if(abs(dy)>0.5f)foe.x to foe.y+stepY else null)
-                    else listOfNotNull(
-                    if(abs(dy)>0.5f)foe.x to foe.y+stepY else null,
-                    if(abs(dx)>0.5f)foe.x+stepX to foe.y else null)
-                val destination=candidates.firstOrNull { (nx,ny)->
-                    isWalkable(nx,ny)&&!isOccupied(nx,ny,foe)
-                }
+                // Enemies spend one discrete action following the shortest legal tile path.
+                val destination=nextPathStep(foe)
                 if(destination!=null){foe.x=destination.first;foe.y=destination.second
                     foe.facing=atan2(y-foe.y,x-foe.x);foe.walking=true;foe.cooldown=.32f}
                 approaches++
