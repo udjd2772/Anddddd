@@ -696,12 +696,13 @@ class GameView(context:Context):View(context) {
                 else if(menu.isNotEmpty()){
                     when(menu){
                         "cheat"->when{py in 350f..415f->cheatGod=!cheatGod;py in 416f..480f->cheatResource=!cheatResource;py in 481f..545f->cheatSkill=!cheatSkill;py in 546f..610f->cheatStory=!cheatStory;else->menu=""}
-                        "bag"->{if(px>570f&&py>380f)menu="" else if(py in 150f..210f)potion()}
+                        "bag"->{if(py>600f)menu="" else if(py in 340f..420f)potion()}
                         else->if(px>570f&&py>380f)menu="" else menu=""
                     };persist()
                 }else if(py in 760f..835f&&px>330f)defend()
                 else if(py>835f){if(px>365f)strike(false)else if(px>180f)strike(true)else potion()}
                 else if(py in 690f..850f&&px in 25f..165f)menu="bag"
+                else if(py in 690f..850f&&px in 180f..350f)menu="cheat"
                 else if(px>350f&&py in 105f..175f)menu="quest"
                 else if(px>350f&&py in 20f..95f)menu="cheat"
                 else if(py in 275f..590f)worldTap(px/0.5625f,(py-278f)/0.5625f)
