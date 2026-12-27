@@ -13,7 +13,7 @@ private data class FloatText(var x:Float,var y:Float,val text:String,var life:Fl
 private data class Particle(var x:Float,var y:Float,var vx:Float,var vy:Float,var life:Float,val color:Int)
 
 class GameView(context:Context):View(context) {
-    private val paint=Paint(Paint.ANTI_ALIAS_FLAG)
+    private val p=Paint(Paint.ANTI_ALIAS_FLAG)
     private val save=context.getSharedPreferences("anddddd-rpg-save",Context.MODE_PRIVATE)
     private val chapters=listOf(
         Chapter("제1장 · 청운객잔의 밤","청운 마을",
@@ -415,8 +415,7 @@ class GameView(context:Context):View(context) {
                         "bag"->{if(px>570f&&py>380f)menu="" else if(py in 150f..210f)potion()}
                         else->if(px>570f&&py>380f)menu="" else menu=""
                     };persist()
-                }else if(py<150f&&px>810f)menu="cheat"
-                else if(px>810f&&py in 90f..150f)menu="quest"
+                }else if(px>810f&&py in 90f..150f)menu=if(px>875f)"quest" else "cheat"
                 else if(px>680f&&py>395f){if(px>865f)strike(false)else if(px>785f)strike(true)else potion()}
                 else if(py>370f&&px<230f){joystick=true;joyX=(px-112f).coerceIn(-45f,45f);joyY=(py-445f).coerceIn(-45f,45f)}
                 else worldTap(px,py)
