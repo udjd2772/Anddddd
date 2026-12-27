@@ -155,6 +155,7 @@ class GameView(context:Context):View(context) {
     private fun update(dt:Float) {
         attack=max(0f,attack-dt);attackWait=max(0f,attackWait-dt);skillWait=max(0f,skillWait-dt)
         hit=max(0f,hit-dt);noticeLife=max(0f,noticeLife-dt)
+        foes.forEach { it.hurt=max(0f,it.hurt-dt);it.swing=max(0f,it.swing-dt) }
         // Turn-based mode: movement is committed only by a player action, never by frame time.
         moving=false; joystick=false; joyX=0f; joyY=0f
         texts.forEach{it.life-=dt;it.y-=dt*0.8f};texts.removeAll{it.life<=0}
