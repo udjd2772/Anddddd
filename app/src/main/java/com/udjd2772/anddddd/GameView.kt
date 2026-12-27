@@ -155,7 +155,7 @@ class GameView(context:Context):View(context) {
     private fun update(dt:Float) {
         attack=max(0f,attack-dt);attackWait=max(0f,attackWait-dt);skillWait=max(0f,skillWait-dt)
         hit=max(0f,hit-dt);noticeLife=max(0f,noticeLife-dt)
-        // Turn-based mode: world movement and enemy actions are never advanced in real time.
+        // Turn-based mode: movement is committed only by a player action, never by frame time.
         moving=false; joystick=false; joyX=0f; joyY=0f
         texts.forEach{it.life-=dt;it.y-=dt*0.8f};texts.removeAll{it.life<=0}
         particles.forEach{it.x+=it.vx*dt;it.y+=it.vy*dt;it.vy+=1.3f*dt;it.life-=dt};particles.removeAll{it.life<=0}
@@ -366,8 +366,9 @@ class GameView(context:Context):View(context) {
         panel(c,330f,15f,300f,50f,0xDD111821.toInt());p.color=0xFFFFE2A8.toInt();p.textSize=13f;c.drawText(battleLog,346f,45f,p)
     }
     private fun drawControls(c:Canvas) {
-        p.color=0x553D566B;c.drawCircle(112f,445f,67f,p);p.color=0x887E9AAE.toInt();p.style=Paint.Style.STROKE;p.strokeWidth=3f;c.drawCircle(112f,445f,67f,p);p.style=Paint.Style.FILL
-        p.color=0x775E8198;c.drawCircle(112f+joyX,445f+joyY,30f,p);p.color=0x99CAD5DA.toInt();c.drawCircle(112f+joyX,445f+joyY,20f,p)
+        panel(c,18f,414f,250f,76f,0xAA111821.toInt())
+        p.color=0xFFE5D7BD.toInt();p.textSize=13f;c.drawText("지도 터치 · 한 칸 이동",34f,443f,p)
+        p.color=0xFFBFC6CB.toInt();p.textSize=11f;c.drawText("이동도 한 턴을 소모합니다",34f,465f,p)
         button(c,700f,452f,"물약",0xFF4B7548.toInt());button(c,790f,452f,"무공",0xFF426A9D.toInt());button(c,880f,452f,"공격",0xFF9E443D.toInt());button(c,925f,350f,"방어",0xFF65717C.toInt())
         panel(c,17f,108f,208f,39f,0xAA111821.toInt());p.color=0xFFD9D0BF.toInt();p.textSize=13f;c.drawText("목표 · "+chapter().region+" 탐색",29f,133f,p)
         p.color=0xCCFFFFFF.toInt();p.textSize=10f;c.drawText("턴제 전투 · 행동 선택",28f,160f,p)
@@ -435,13 +436,27 @@ class GameView(context:Context):View(context) {
     }
     private fun finishPlayerTurn(defending:Boolean=false) {
         playerTurn=false
+        var attackers=0
         foes.filter{it.alive}.forEach { foe ->
-            val damage=if(defending) max(1,foe.damage/3) else foe.damage
-            if(!cheatGod){hp=(hp-damage).coerceAtLeast(1);addText(x,y-.4f,"-$damage",0xFFFF7970.toInt())}
-            foe.swing=.34f
-            if(hp<=1&&!cheatGod){hp=max(1,maxHp()/2);notify("기력을 다해 후퇴했다.")}
+            val dx=x-foe.x; val dy=y-foe.y
+            val distance=kotlin.math.sqrt(dx*dx+dy*dy)
+            if(distance<=1.65f) {
+                val damage=if(defending) max(1,foe.damage/3) else foe.damage
+                if(!cheatGod){hp=(hp-damage).coerceAtLeast(1);addText(x,y-.4f,"-$damage",0xFFFF7970.toInt())}
+                foe.facing=atan2(y-foe.y,x-foe.x);foe.swing=.34f;attackers++
+            } else {
+                // Enemies spend their turn closing distance instead of striking from across the map.
+                if(abs(dx)>=abs(dy)) foe.x+=(if(dx>0f)1f else -1f)
+                else foe.y+=(if(dy>0f)1f else -1f)
+                foe.x=foe.x.coerceIn(1f,17f);foe.y=foe.y.coerceIn(1f,17f)
+                foe.facing=atan2(y-foe.y,x-foe.x);foe.walking=true
+            }
         }
+        if(attackers>0) battleLog="적 행동 · $attackers명 공격"
+        else battleLog="적 행동 · 적이 거리를 좁혔다"
+        if(hp<=1&&!cheatGod){hp=max(1,maxHp()/2);notify("기력을 다해 후퇴했다.")}
         turnNo++;playerTurn=true
+        if(cheatResource){hp=maxHp();mp=maxMp()}
         battleLog="턴 $turnNo · 아군 행동 선택"
         persist()
     }
@@ -454,13 +469,31 @@ class GameView(context:Context):View(context) {
         persist()
         if(foes.none{it.alive}){cleared=true;dialog=true;lines=chapter().ending;lineNo=0;persist()}
     }
-    private fun potion(){if(potions<=0){notify("회복단이 없다.");return};if(hp>=maxHp()&&mp>=maxMp()){notify("기력이 충분하다.");return};potions--;hp=min(maxHp(),hp+65);mp=min(maxMp(),mp+35);notify("회복단을 사용했다.");persist()}
+    private fun potion(){
+        if(dialog||cleared||!playerTurn)return
+        if(potions<=0){notify("회복단이 없다.");return}
+        if(hp>=maxHp()&&mp>=maxMp()){notify("기력이 충분하다.");return}
+        potions--;hp=min(maxHp(),hp+65);mp=min(maxMp(),mp+35)
+        notify("회복단을 사용했다.");battleLog="회복단 사용 · HP/MP 회복"
+        finishPlayerTurn()
+    }
     private fun nextChapter(){
         if(chapterNo>=chapters.lastIndex){finished=true;dialog=false;notify("강호행록 완결");persist();return}
         chapterNo++;x=8f;y=10f;destX=x;destY=y;cleared=false;questStarted=false;foes.clear();dialog=true;lines=chapter().intro;lineNo=0;persist()
     }
     private fun advance(){if(lineNo<lines.lastIndex){lineNo++;return};if(cleared)nextChapter()else{dialog=false;if(cheatStory){cleared=true;dialog=true;lines=chapter().ending;lineNo=0}else if(!questStarted)spawnWave()}}
-    private fun worldTap(px:Float,py:Float){if(px !in 0f..960f||py !in 175f..355f)return;val u=(px-480f)/25f;val v=(py-104f)/12.6f;destX=((u+v)/2f).coerceIn(1f,17f);destY=((v-u)/2f).coerceIn(1f,17f);moving=true}
+    private fun worldTap(px:Float,py:Float){
+        if(px !in 0f..960f||py !in 175f..355f||dialog||cleared||!questStarted||!playerTurn)return
+        val u=(px-480f)/25f;val v=(py-104f)/12.6f
+        destX=((u+v)/2f).coerceIn(1f,17f);destY=((v-u)/2f).coerceIn(1f,17f)
+        val dx=destX-x;val dy=destY-y
+        if(abs(dx)+abs(dy)<0.5f){notify("이미 그 위치에 있다.");return}
+        facing=atan2(dy,dx)
+        if(abs(dx)>=abs(dy))x+=(if(dx>0f)1f else -1f) else y+=(if(dy>0f)1f else -1f)
+        x=x.coerceIn(1f,17f);y=y.coerceIn(1f,17f)
+        moving=true;walk+=1f;battleLog="이동 · 한 칸 전진"
+        finishPlayerTurn()
+    }
 
     override fun onTouchEvent(e:MotionEvent):Boolean {
         val scale=min(width/960f,height/540f);val px=(e.x-(width-960f*scale)/2f)/scale;val py=(e.y-(height-540f*scale)/2f)/scale
@@ -474,11 +507,11 @@ class GameView(context:Context):View(context) {
                         else->if(px>570f&&py>380f)menu="" else menu=""
                     };persist()
                 }else if(px>810f&&py in 90f..150f)menu=if(px>875f)"quest" else "cheat"
+                else if(px>875f&&py in 320f..390f)defend()
                 else if(px>680f&&py>395f){if(px>865f)strike(false)else if(px>785f)strike(true)else potion()}
-                else if(py>370f&&px<230f){joystick=true;joyX=(px-112f).coerceIn(-45f,45f);joyY=(py-445f).coerceIn(-45f,45f)}
                 else worldTap(px,py)
             }
-            MotionEvent.ACTION_MOVE->{ /* Turn-based combat does not use continuous movement. */ }
+            MotionEvent.ACTION_MOVE->{ /* Tap-to-move is a single discrete turn action. */ }
             MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->{joystick=false;joyX=0f;joyY=0f}
         }
         invalidate();return true
