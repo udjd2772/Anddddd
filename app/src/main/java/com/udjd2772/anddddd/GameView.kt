@@ -8,7 +8,7 @@ import kotlin.math.*
 
 private data class StoryLine(val who:String,val text:String)
 private data class Chapter(val title:String,val region:String,val intro:List<StoryLine>,val objective:String,val foe:String,val boss:String,val ending:List<StoryLine>)
-private data class Foe(val name:String,var x:Float,var y:Float,var hp:Int,val maxHp:Int,val damage:Int,val boss:Boolean,var cooldown:Float=0f,var hurt:Float=0f,var swing:Float=0f,var alive:Boolean=true,var facing:Float=0f,var walking:Boolean=false)
+private data class Foe(val name:String,var x:Float,var y:Float,var hp:Int,val maxHp:Int,val damage:Int,val boss:Boolean,var cooldown:Float=0f,var hurt:Float=0f,var swing:Float=0f,var alive:Boolean=true,var facing:Float=0f,var walking:Boolean=false,var telegraph:Boolean=false)
 private data class FloatText(var x:Float,var y:Float,val text:String,var life:Float,val color:Int)
 private data class Particle(var x:Float,var y:Float,var vx:Float,var vy:Float,var life:Float,val color:Int)
 
@@ -453,14 +453,19 @@ class GameView(context:Context):View(context) {
         foes.filter{it.alive}.forEach { foe ->
             val dx=x-foe.x; val dy=y-foe.y
             val distance=kotlin.math.sqrt(dx*dx+dy*dy)
-            val bossTechnique=foe.boss&&turnNo%3==0
+            val bossTechnique=foe.boss&&foe.telegraph
             val attackRange=if(bossTechnique)2.35f else 1.65f
-            if(distance<=attackRange) {
+            if(foe.boss&&!foe.telegraph&&turnNo%3==2&&distance<=2.35f) {
+                foe.telegraph=true
+                foe.facing=atan2(y-foe.y,x-foe.x)
+                notify(foe.name+" · 강력한 기술을 준비한다!")
+                battleLog="보스 예고 · 다음 적 턴에 필살기"
+            } else if(distance<=attackRange) {
                 val baseDamage=if(bossTechnique)foe.damage*2 else foe.damage
                 val damage=if(defending)max(1,baseDamage/3)else baseDamage
                 if(!cheatGod){hp=(hp-damage).coerceAtLeast(0);addText(x,y-.4f,"-$damage",0xFFFF7970.toInt())}
                 foe.facing=atan2(y-foe.y,x-foe.x);foe.swing=.48f;attackers++
-                if(bossTechnique){notify(foe.name+" · 필살기!");burst(x,y,0xFFFF7043.toInt())}
+                if(bossTechnique){foe.telegraph=false;notify(foe.name+" · 필살기!");burst(x,y,0xFFFF7043.toInt())}
             } else {
                 // Enemies spend one discrete action closing distance; no frame-driven pursuit.
                 if(abs(dx)>=abs(dy)) foe.x+=(if(dx>0f)1f else -1f)
