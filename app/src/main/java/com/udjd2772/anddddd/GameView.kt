@@ -236,7 +236,8 @@ class GameView(context:Context):View(context) {
         if(chapterNo==4){for(i in 0..7){val a=(i*2+1).toFloat();val b=(i*4%13).toFloat();val px=sx(a,b);val py=sy(a,b);p.color=0x88F36A28.toInt();c.drawOval(px-18f,py-4f,px+18f,py+5f,p);p.color=0x99FFB44C.toInt();c.drawOval(px-7f,py-4f,px+7f,py+5f,p);rock(c,px,py-6f,0xFF544552.toInt())}}
         for(i in 0..6){val a=(i*3%15+1).toFloat();val b=(i*5%15+1).toFloat();val px=sx(a,b);val py=sy(a,b)
             when(chapterNo){0->if(i%2==0)crate(c,px,py)else shrub(c,px,py);1->pine(c,px,py,0.52f);2->rubble(c,px,py);3->rock(c,px,py,0xFFB5C5CF.toInt());4->rock(c,px,py,0xFF6E586B.toInt());else->shrub(c,px,py)}
-        }        if(chapterNo==0){lantern(c,sx(4f,5f),sy(4f,5f));lantern(c,sx(12f,5f),sy(12f,5f))}
+        }
+        if(chapterNo==0){lantern(c,sx(4f,5f),sy(4f,5f));lantern(c,sx(12f,5f),sy(12f,5f))}
     }
     private fun building(c:Canvas,x:Float,y:Float,w:Float,h:Float,color:Int) {
         p.color=0x99000000.toInt();c.drawOval(x-8f,y+h-7f,x+w+20f,y+h+14f,p)
@@ -355,7 +356,8 @@ class GameView(context:Context):View(context) {
         p.color=0xFF26252A.toInt();c.drawOval(-8f,-50f,8f,-39f,p);c.drawOval(-9f,-43f,-5f,-31f,p)
         p.color=0xFFBFA16B.toInt();c.drawRect(-8f,-39f,8f,-36f,p)
         p.color=0xFF322A28.toInt();c.drawCircle(-3f,-39f,1f,p);c.drawCircle(3f,-39f,1f,p)
-        if(hero||swing>0f){c.save();c.rotate(if(swing>0f)(1f-swing/.34f)*50f else 15f,12f,-16f);p.color=0xFFC7D5DB.toInt();p.strokeWidth=3f;c.drawLine(15f,-12f,29f,-37f,p);p.color=0xFFFFE7A5.toInt();p.strokeWidth=1.4f;c.drawLine(16f,-13f,30f,-38f,p);p.color=0xFFAD864B.toInt();p.strokeWidth=4f;c.drawLine(11f,-13f,19f,-8f,p);c.restore()}        if(hurt>0){p.color=0x77FFFFFF;c.drawCircle(0f,-24f,26f,p)}
+        if(hero||swing>0f){c.save();c.rotate(if(swing>0f)(1f-swing/.34f)*50f else 15f,12f,-16f);p.color=0xFFC7D5DB.toInt();p.strokeWidth=3f;c.drawLine(15f,-12f,29f,-37f,p);p.color=0xFFFFE7A5.toInt();p.strokeWidth=1.4f;c.drawLine(16f,-13f,30f,-38f,p);p.color=0xFFAD864B.toInt();p.strokeWidth=4f;c.drawLine(11f,-13f,19f,-8f,p);c.restore()}
+        if(hurt>0){p.color=0x77FFFFFF;c.drawCircle(0f,-24f,26f,p)}
         if(!hero){p.color=0xFF221D21.toInt();c.drawRoundRect(-19f,-61f,19f,-55f,3f,3f,p);p.color=0xFFE1B35F.toInt();c.drawRoundRect(-18f,-60f,-18f+36f*(if(boss)1f else .72f),-56f,2f,2f,p)
             if(boss)polygon(c,floatArrayOf(-8f,-53f,-15f,-66f,-4f,-60f,0f,-70f,5f,-60f,15f,-66f,8f,-52f),0xFFC39A56.toInt())}
         c.restore()
