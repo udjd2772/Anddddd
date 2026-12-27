@@ -319,6 +319,25 @@ class GameView(context:Context):View(context) {
         p.color=0x88000000.toInt();c.drawOval(bx-half*.53f,by+2f,bx+half*.53f,by+10f,p)
         p.color=Color.WHITE
         c.drawBitmap(sheet,source,RectF(bx-half,by-70f+bob,bx+half,by+8f+bob),p)
+        // A short directional blade trail makes the attack frame readable even
+        // when the source atlas has only a single attack pose.
+        val swingLife=if(hero)attack else swing
+        if(swingLife>0f){
+            val oldColor=p.color;val oldAlpha=p.alpha;val oldStyle=p.style
+            val oldWidth=p.strokeWidth;val oldCap=p.strokeCap
+            val progress=(swingLife/0.34f).coerceIn(0f,1f)
+            c.save()
+            c.rotate(angle*180f/Math.PI.toFloat(),bx,by-34f+bob)
+            p.style=Paint.Style.STROKE;p.strokeCap=Paint.Cap.ROUND
+            p.color=if(hero)0xFFFFE6A1.toInt() else 0xFFFFA98A.toInt()
+            p.alpha=(210f*progress).toInt();p.strokeWidth=5f
+            c.drawArc(bx-8f,by-65f+bob,bx+57f,by-3f+bob,205f,112f,false,p)
+            p.color=Color.WHITE;p.alpha=(150f*progress).toInt();p.strokeWidth=1.8f
+            c.drawArc(bx-5f,by-62f+bob,bx+53f,by-6f+bob,210f,100f,false,p)
+            c.restore()
+            p.color=oldColor;p.alpha=oldAlpha;p.style=oldStyle
+            p.strokeWidth=oldWidth;p.strokeCap=oldCap
+        }
         if(hurt>0f){p.color=0x44FFFFFF;c.drawOval(bx-half*.75f,by-65f,bx+half*.75f,by+3f,p)}
         if(!hero&&boss){p.color=0xFFFFD68A.toInt();p.textSize=11f;p.textAlign=Paint.Align.CENTER;c.drawText(name,bx,by-78f,p);p.textAlign=Paint.Align.LEFT}
         return true
