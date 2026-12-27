@@ -235,7 +235,7 @@ class GameView(context:Context):View(context) {
         last=now;clock+=dt;update(dt)
         val scale=min(width/540f,height/960f)
         c.save();c.translate((width-540f*scale)/2f,(height-960f*scale)/2f);c.scale(scale,scale)
-        c.save();c.translate(0f,278f);c.scale(0.5625f,0.5625f)
+        c.save();c.translate(-42f,250f);c.scale(0.65f,0.65f)
         drawBackground(c);drawMap(c);drawActors(c)
         c.restore()
         drawPortraitHud(c);drawPortraitControls(c)
@@ -705,7 +705,7 @@ class GameView(context:Context):View(context) {
                 else if(py in 690f..850f&&px in 180f..350f)menu="cheat"
                 else if(px>350f&&py in 105f..175f)menu="quest"
                 else if(px>350f&&py in 20f..95f)menu="cheat"
-                else if(py in 275f..590f)worldTap(px/0.5625f,(py-278f)/0.5625f)
+                else if(py in 350f..600f)worldTap((px+42f)/0.65f,(py-250f)/0.65f)
             }
             MotionEvent.ACTION_MOVE->{ /* Tap-to-move is a single discrete turn action. */ }
             MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL->{joystick=false;joyX=0f;joyY=0f}
