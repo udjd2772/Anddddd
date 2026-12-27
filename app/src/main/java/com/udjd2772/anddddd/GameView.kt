@@ -190,7 +190,8 @@ class GameView(context:Context):View(context) {
                 current.first to current.second-1
             ).sortedBy { (nx,ny)->abs(nx-target.first)+abs(ny-target.second) }
             neighbors.forEach { next ->
-                if(next !in previous&&isWalkableTile(next.first,next.second)&&
+                if(next !in previous&&next.first in 1..17&&next.second in 1..17&&
+                    isWalkableTile(next.first,next.second)&&
                     !isOccupied(next.first.toFloat(),next.second.toFloat(),foe)) {
                     previous[next]=current
                     queue.add(next)
