@@ -147,9 +147,11 @@ class GameView(context:Context):View(context) {
     private fun isWalkableTile(tx:Int,ty:Int):Boolean = when(chapterNo) {
         0 -> abs(tx-ty)<=1 || (tx in 7..10&&ty in 5..12)
         1 -> abs(tx-ty-1)<=1 || (tx in 6..10&&ty in 6..10)
-        2 -> tx in 4..13&&ty in 4..13&&(tx+ty)%4!=0
+        // Ruins and snowfield use continuous open ground so the turn-based
+        // pathfinder cannot strand actors on isolated decorative tiles.
+        2 -> tx in 4..13&&ty in 4..13
         3 -> abs(tx-ty)<=1 || (tx in 7..10&&ty in 2..15)
-        4 -> tx in 5..12&&ty in 4..13&&(tx+ty)%3!=0
+        4 -> tx in 5..12&&ty in 4..13
         else -> abs(tx-ty)<=2 || (tx in 6..11&&ty in 6..12)
     }
 
