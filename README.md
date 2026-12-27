@@ -1,19 +1,18 @@
-# Anddddd — Android isometric action RPG prototype
+# Anddddd — Android isometric action RPG
 
-Android implementation workspace for a story-driven isometric martial-arts RPG inspired by the gameplay presentation in the user-provided 풍운 1 reference video.
+Native Kotlin/Android project for an original martial-arts action RPG inspired by high-level gameplay patterns observed in the supplied *풍운 1* footage.
 
-## Current scope
-- Landscape Android app.
-- Isometric tile-like world and exploration prototype.
-- Dialogue panel with portrait area.
-- Real-time attack feedback.
-- Touch-to-move input.
-- Separate cheat menu: invulnerability, resource restoration, story unlock, and skill cooldown bypass.
-
-The current visuals are original geometric placeholders, not extracted game assets and not a finished recreation.
+## Current gameplay foundation
+- Landscape isometric exploration with six authored story chapters and distinct themed regions.
+- Original Canvas-drawn maps, structures, vegetation, props, dialogue portraits, HUD, and combat effects.
+- Animated player and enemies with movement, weapon attacks, hit reactions, and health bars.
+- Real-time pursuit/attack AI, melee and energy skills, cooldowns, mana, potions, damage values, particles, experience, levels, and currency.
+- Chapter objectives, dialogue progression, local save persistence, and optional cheat switches.
+- Touch movement pad, attack/skill/potion controls, quest and inventory panels.
 
 ## Build
-GitHub Actions builds a debug APK on every push to main and on manual dispatch. The APK is uploaded as the anddddd-debug-apk workflow artifact.
+GitHub Actions builds a debug APK on pushes to `main` and manual dispatch. The APK is uploaded as `anddddd-debug-apk`.
 
-## Verification
-A successful Gradle build means only that the APK compiled. Device launch, touch behavior, gameplay, and fidelity to the reference must be verified separately. See docs/VIDEO_REFERENCE_ANALYSIS.md.
+CI compilation alone does not verify gameplay. Device testing and further art, audio, collision, balancing, and story work remain. See `docs/VIDEO_REFERENCE_ANALYSIS.md` and `docs/IMPLEMENTATION_PHASE_02.md`.
+
+All prototype art and writing are original; protected sprites, music, and extensive original dialogue are not copied.
