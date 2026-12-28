@@ -1,19 +1,47 @@
-# Implementation phase 02 — playable RPG foundation
+# Current implementation baseline — 2026-12-28
 
-## Reference-derived goals
-The reference footage's recorded observations describe an isometric exploration field, changing interior/exterior environments, portrait dialogue, and real-time combat effects. This implementation follows those high-level gameplay patterns.
+## Runtime and presentation
 
-## Implemented
-- Replaced the prototype screen with a dedicated Android game view and landscape presentation.
-- Added six original story chapters with distinct regions, dialogue, mission objectives, enemy waves, boss encounters, and chapter transitions.
-- Added original Canvas-drawn environment elements for village, forest, monastery, snow pass, lava cavern, and fortress scenes.
-- Added animated player/enemy figures with walking bob/limb swing, facing, weapon movement, hit feedback, enemy health, floating damage, and combat particles.
-- Added real-time enemy pursuit and attacks, melee and energy strikes, mana costs, skill cooldowns, healing items, experience, levels, and currency rewards.
-- Added a touch movement pad, action buttons, quest/inventory/cheat panels, and persistent local save values.
+- Native Android application written in Kotlin with a custom Canvas-based GameView.
+- Portrait orientation is declared in AndroidManifest.xml and must also be requested by MainActivity.
+- The game view composes a 540×960 virtual portrait canvas, scales it to the available display, and places the isometric battlefield between the top status/quest panel and lower action controls.
+- Immersive fullscreen/navigation-bar behavior is enabled. Insets, cutouts, and device-specific aspect ratios still require physical-device checks.
 
-## Important limitations
-- Graphics are original vector-rendered placeholders and stylized figures, not frame-matched original sprites or production pixel art.
-- The six-chapter story is newly written for this prototype. It is not a transcription of the original game's full script.
-- CI compilation is not proof of correct on-device behavior. Touch hitboxes, animation timing, rendering performance, save/restore, enemy balance, collision, and complete game progression still require device testing and further development.
-- The current uploaded MP4 could not be re-decoded in this work session, so no claim of full-video/frame-by-frame matching is made.
-- No original game sprites, music, dialogue transcript, or other protected assets are copied.
+## Implemented gameplay
+
+- Six original story chapters with regional palettes, environments, dialogue, objectives, enemy waves, bosses, and chapter transitions.
+- Turn-based flow: one valid player action, one enemy phase, then the next player action. Tap movement advances one tile and consumes one turn; real-time enemy pursuit and automatic combat are not intended.
+- Terrain and actor-occupancy checks are shared by rendering and movement validation.
+- Enemy approach uses bounded breadth-first search and moves one tile per enemy phase. Ranged and guarding enemy roles have distinct first-pass behavior.
+- Boss ultimate attacks display a battlefield telegraph before the boss resolves the attack on a later enemy phase.
+- Basic attack, skills, defense, healing items, HP/MP, experience, level progression, currency, chapter completion, and cheat settings are implemented.
+- Local save values are persisted when the activity pauses.
+
+## Graphics and assets
+
+- The battlefield uses an isometric tile view with procedurally rendered terrain, structures, vegetation, dialogue/UI panels, and combat effects.
+- The hero uses app/src/main/assets/hero_sprites.png, a 4×4 direction/action concept sheet.
+- Enemies and bosses still use the vector fallback. Production-quality dedicated character sheets, portraits, and regional tile sets remain outstanding.
+- The visual reference notes are documented in docs/VIDEO_FRAME_ANALYSIS.md and docs/ART_DIRECTION.md. Sampled reference frames do not establish every animation frame or the full original game's rules.
+
+## Build and cache strategy
+
+- GitHub Actions uses gradle/actions/setup-gradle@v4 to retain Gradle User Home dependency and tooling caches.
+- The build command enables Gradle's task output build cache with --build-cache.
+- CI runs asset/configuration checks before assembleDebug, then uploads the APK as a run-specific artifact.
+- Avoid routine clean builds: incremental execution and cache reuse are the default. When diagnosing a suspected stale/corrupt cache, run a one-off build without the affected cache or invalidate it rather than silently reusing a suspect artifact.
+- Cache hits are performance optimizations only; each CI run still validates the checked-out source and packages a fresh APK artifact.
+
+## Current verification state
+
+- The repository's latest recorded CI run before this update (2026-12-27, run 68) completed successfully: PNG validation, debug APK build, and artifact upload all passed.
+- A source mismatch was found during the 2026-12-28 review: AndroidManifest.xml declared portrait while MainActivity forced landscape. This update aligns the runtime request with the manifest and adds a CI regression check.
+- CI success confirms code compilation and packaging, not on-device correctness or release readiness. Install and test on real devices before declaring the portrait layout, touch mapping, animations, and progression complete.
+
+## Remaining work
+
+1. Verify portrait layout and tap-coordinate alignment on small, tall, and cutout-equipped Android devices.
+2. Add automated tests for turn consumption, invalid actions, enemy phase ordering, boss telegraph resolution, occupancy, and save/restore.
+3. Replace enemy/boss vector fallbacks with dedicated directional sprite sheets and build richer region tiles/portraits.
+4. Expand combat feedback, sound, accessibility, balancing, and story progression.
+5. Produce and test a signed release build after debug builds and gameplay checks are stable.
