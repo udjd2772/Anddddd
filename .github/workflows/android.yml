@@ -17,10 +17,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Validate Android configuration
+        run: python3 scripts/verify_android_config.py
       - name: Validate sprite assets
         run: python3 scripts/verify_game_assets.py
-      - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+      - name: Build debug APK (reuse Gradle caches)
+        run: gradle --no-daemon --build-cache assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: anddddd-debug-apk
